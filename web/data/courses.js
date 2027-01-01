@@ -349,7 +349,7 @@ window.ATLAS_SUBSCRIPTIONS = [
     status: "Active Now",
     features: [
       "All 20 subjects & 142 lessons",
-      "All 14 interactive science & code labs",
+      "All 18 interactive science & code labs",
       "148 Kaaji 3D AI Videos & PPTX Studio",
       "215 quizzes, 156 flashcards & Study Notes"
     ]

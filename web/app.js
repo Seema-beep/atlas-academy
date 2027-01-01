@@ -22,7 +22,7 @@
     { id: "quiz-rookie", icon: "⚡", name: "Quiz Challenger", desc: "Finish your first quiz run.", check: s => s.quizzesTaken >= 1 },
     { id: "quiz-ace", icon: "🎯", name: "Sharp Shooter", desc: "Score 90%+ on a quiz (5+ questions).", check: s => s.bestQuizPct >= 90 },
     { id: "lab-rat", icon: "🧪", name: "Lab Explorer", desc: "Open 3 different interactive labs.", check: s => s.visitedLabs.length >= 3 },
-    { id: "all-labs", icon: "🔬", name: "Mad Scientist", desc: "Try all 14 interactive labs.", check: s => s.visitedLabs.length >= 14 },
+    { id: "all-labs", icon: "🔬", name: "Mad Scientist", desc: "Try all 18 interactive labs.", check: s => s.visitedLabs.length >= 18 },
     { id: "fc-start", icon: "🗂", name: "Memory Spark", desc: "Review 10 flashcards.", check: s => s.flashcardsReviewed >= 10 },
     { id: "fc-author", icon: "✍️", name: "Card Creator", desc: "Create a custom flashcard.", check: s => s.customCards.length >= 1 },
     { id: "note-taker", icon: "📝", name: "Chronicler", desc: "Save 2 study notes.", check: s => s.notes.length >= 2 },
