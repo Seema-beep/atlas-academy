@@ -1,0 +1,17 @@
+{
+  "name": "Atlas Academy — World-Class AI Learning Studio",
+  "short_name": "Atlas Academy",
+  "description": "20 subjects, 142 interactive lessons, 14 virtual labs, 148 3D AI videos with Kaaji, PPTX decks, Abacus 1-8, certificates, Firebase OTP login & ₹1 Winter Course.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b1020",
+  "theme_color": "#6366f1",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

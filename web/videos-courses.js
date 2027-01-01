@@ -1,0 +1,1943 @@
+/* =====================================================================
+   ATLAS ACADEMY — Kaaji AI Interactive Video Studio, Courses,
+   ₹49 PhonePe/UPI Flow, Subscriptions Coming Soon & Gmail Contact Box
+   ===================================================================== */
+
+window.AtlasStudio = (() => {
+  let videoStop = null;
+
+  // Preload Kaaji the Rhinoceros Teacher AI Illustrations
+  const KAAJI_IMGS = {};
+  const KAAJI_SRCS = {
+    teacher: "assets/kaaji-teacher.jpg",
+    lab: "assets/kaaji-lab.jpg",
+    space: "assets/kaaji-space.jpg"
+  };
+  Object.entries(KAAJI_SRCS).forEach(([key, src]) => {
+    const img = new Image();
+    img.src = src;
+    KAAJI_IMGS[key] = img;
+  });
+
+  function stopVideo() {
+    if (typeof videoStop === "function") {
+      try { videoStop(); } catch (_) {}
+      videoStop = null;
+    }
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) {}
+  }
+
+  function esc(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function pickKaajiScene(subId, visual) {
+    const s = String(subId || "").toLowerCase();
+    if (s.includes("chem") || s.includes("phys") || s.includes("bio") || visual === "waves") return "lab";
+    if (s.includes("geo") || s.includes("music") || s.includes("cs") || visual === "orbit" || visual === "stars") return "space";
+    return "teacher";
+  }
+
+  function studentFirst() {
+    try {
+      const n = (window.__ATLAS_GET_STATE?.()?.studentName || "").trim();
+      return n ? n.split(/\s+/)[0] : "";
+    } catch (_) { return ""; }
+  }
+
+  function buildVideoFromLesson(lesson, sub) {
+    const color = sub?.color || "#6366f1";
+    const s0 = lesson.sections?.[0];
+    const s1 = lesson.sections?.[1];
+    const fn = studentFirst();
+    const scenes = [
+      {
+        badge: "KAAJI AI INTRO",
+        title: lesson.title,
+        narration: `Hi${fn ? " " + fn : ""}, I'm Kaaji your rhinoceros teacher! Welcome to our 3D interactive video on ${lesson.title}. ${lesson.intro}`,
+        bullets: [sub?.name || "Atlas Academy", lesson.level || "Core Concept", lesson.readTime || "Interactive"],
+        visual: "orbit",
+        art: pickKaajiScene(sub?.id, "orbit"),
+        color
+      },
+      {
+        badge: "CORE IDEA",
+        title: s0?.heading || "How It Works",
+        narration: s0?.text || lesson.intro,
+        bullets: (lesson.takeaways || []).slice(0, 2),
+        visual: "waves",
+        art: pickKaajiScene(sub?.id, "waves"),
+        color
+      }
+    ];
+    if (s1 || lesson.formula) {
+      scenes.push({
+        badge: lesson.formula ? "KEY FORMULA" : "DEEP DIVE",
+        title: s1?.heading || "Formula & Pattern",
+        narration: s1?.text || `Here is the key relationship to remember: ${String(lesson.formula || "").replace(/\n+/g, ". ")}`,
+        formula: lesson.formula ? String(lesson.formula).split("\n")[0] : null,
+        bullets: (lesson.takeaways || []).slice(1, 3),
+        visual: "grid",
+        art: "teacher",
+        color
+      });
+    }
+    scenes.push({
+      badge: "KEY TAKEAWAYS",
+      title: "Kaaji's Key Takeaways",
+      narration: `Before our interactive quiz pause, remember: ${(lesson.takeaways || []).join(". ")}`,
+      bullets: lesson.takeaways || [],
+      visual: "nodes",
+      art: "space",
+      color
+    });
+    if (lesson.check) {
+      scenes.push({
+        badge: "INTERACTIVE CHECKPOINT",
+        title: "Quick Pause & Check!",
+        narration: `Let's pause and check your understanding with Kaaji. ${lesson.check.q}`,
+        checkpoint: lesson.check,
+        visual: "pulse",
+        art: "teacher",
+        color
+      });
+    }
+    scenes.push({
+      badge: "SUMMARY",
+      title: "Great Job! What's Next?",
+      narration: `Awesome job completing this AI video with Kaaji on ${lesson.title}. Try the matching interactive lab or quiz arena next to lock it into memory!`,
+      bullets: ["Review flashcards tomorrow", "Teach it back in your own words", "Keep your daily streak alive!"],
+      visual: "stars",
+      art: "space",
+      color
+    });
+    return {
+      id: `vid-${lesson.id}`,
+      title: lesson.title,
+      subjectName: sub?.name || "Featured",
+      subjectIcon: sub?.icon || "🎬",
+      color,
+      scenes,
+      lessonRef: sub ? { subjectId: sub.id, lessonId: lesson.id } : null,
+      labRef: sub?.labLink || null
+    };
+  }
+
+  function buildCustomAIVideo(topicRaw) {
+    const topic = topicRaw.trim();
+    const low = topic.toLowerCase();
+    for (const sub of window.ATLAS_SUBJECTS) {
+      const hit = sub.lessons.find(l => l.title.toLowerCase().includes(low));
+      if (hit) return buildVideoFromLesson(hit, sub);
+    }
+    const palette = ["#6366f1", "#06b6d4", "#10b981", "#f43f5e", "#f59e0b", "#a855f7"];
+    const color = palette[Math.abs(topic.split("").reduce((a, c) => a + c.charCodeAt(0), 0)) % palette.length];
+    return {
+      id: `vid-custom-${Date.now()}`,
+      title: topic,
+      subjectName: "Kaaji Custom Topic",
+      subjectIcon: "🦏",
+      color,
+      scenes: [
+        {
+          badge: "KAAJI AI INTRO",
+          title: `Exploring ${topic}`,
+          narration: `Hello friend! I'm Kaaji, your rhinoceros teacher! Today we're going to explore ${topic} step by step with visual intuition and a quick quiz pause.`,
+          bullets: ["Big-picture intuition", "Core building blocks", "Interactive self-check"],
+          visual: "orbit",
+          art: "teacher",
+          color
+        },
+        {
+          badge: "FIRST PRINCIPLES",
+          title: `What Makes ${topic} Work?`,
+          narration: `To master ${topic} from first principles, ask three simple questions: What problem does it solve? What are its main parts? And what rules connect them together?`,
+          bullets: [`Define ${topic} simply`, "Spot inputs, rules & outcomes", "Connect to real-world examples"],
+          visual: "waves",
+          art: "lab",
+          color
+        },
+        {
+          badge: "MENTAL MODEL",
+          title: `Applying ${topic}`,
+          narration: `Let's jump into the cosmic classroom! Visualizing ${topic} as a diagram or mini experiment locks concepts in far faster than rereading text.`,
+          bullets: ["Sketch a quick picture", "Test extreme edge cases", "Notice common mistakes"],
+          visual: "grid",
+          art: "space",
+          color
+        },
+        {
+          badge: "MEMORY ANCHOR",
+          title: "Kaaji's Feynman Recap",
+          narration: `Try explaining ${topic} out loud as if teaching a curious friend. Wherever you pause marks the exact spot to write in Study Notes or turn into a flashcard.`,
+          bullets: ["Recall without peeking", "Keep words simple & clear", "Add a custom flashcard"],
+          visual: "nodes",
+          art: "teacher",
+          color
+        },
+        {
+          badge: "INTERACTIVE CHECKPOINT",
+          title: "Pause & Check!",
+          narration: `Quick check from Kaaji: which habit locks ${topic} into long-term memory fastest?`,
+          checkpoint: {
+            q: `Which strategy builds the strongest mastery of "${topic}"?`,
+            opts: [
+              "Rereading notes passively once",
+              "Explaining it simply + spaced active recall",
+              "Highlighting every line",
+              "Skipping practice problems"
+            ],
+            ans: 1,
+            exp: "Active recall combined with the Feynman Technique and spaced repetition dramatically outperforms passive review."
+          },
+          visual: "pulse",
+          art: "lab",
+          color
+        },
+        {
+          badge: "NEXT STEPS",
+          title: "Well Done, Scholar!",
+          narration: `You finished your custom AI video with Kaaji on ${topic}! Save a note, try one of our 10 upgraded labs, or generate another topic anytime.`,
+          bullets: ["Write a Study Note", "Explore 10 upgraded labs", "Generate another topic!"],
+          visual: "stars",
+          art: "space",
+          color
+        }
+      ],
+      lessonRef: null,
+      labRef: null
+    };
+  }
+
+  const KAAJI_SPECIALS = [
+    { topic: "How Black Holes Bend Time", icon: "🕳️", sub: "Kaaji Special • Space" },
+    { topic: "Inside a Quantum Computer", icon: "⚛️", sub: "Kaaji Special • Future Tech" },
+    { topic: "The Secret of Abacus Anzan Speed", icon: "🧮", sub: "Kaaji Special • Abacus" },
+    { topic: "How Airplanes Actually Stay Aloft", icon: "✈️", sub: "Kaaji Special • Engineering" },
+    { topic: "Zero: India's Greatest Gift to Math", icon: "0️⃣", sub: "Kaaji Special • History" },
+    { topic: "How Your Brain Forms Lasting Habits", icon: "🧠", sub: "Kaaji Special • Brain Science" }
+  ];
+
+  const VIDEO_PLAYLISTS = [
+    { id: "pl-space", icon: "🌌", title: "Space & Black Holes Marathon", subId: "astronomy", desc: "Stars, black holes, galaxies, rockets & gravitational waves." },
+    { id: "pl-abacus", icon: "🧮", title: "Abacus Levels 1–8 Series", subId: "abacus", desc: "Full Soroban bead basics, friends, multiplication & Anzan!" },
+    { id: "pl-code", icon: "💻", title: "Coding, AI & Cybersecurity", subId: "cs", desc: "Binary, Big-O, Internet, OOP, Git, SQL, Cyber & AI." },
+    { id: "pl-math", icon: "∑", title: "Exam Math Power Pack", subId: "math", desc: "Primes, quadratics, trig, logs, matrices, complex & calculus." },
+    { id: "pl-science", icon: "⚛️", title: "Physics & Chemistry Wonders", subId: "physics", desc: "Motion, magnets, circuits, thermodynamics, nuclear & quantum." },
+    { id: "pl-mind", icon: "🧠", title: "Health, Money & Languages", subId: "health", desc: "Brain, sleep, habits, nutrition, stress & longevity." }
+  ];
+
+  function getFeaturedVideos() {
+    const out = [];
+    window.ATLAS_SUBJECTS.forEach(sub => {
+      sub.lessons.forEach(les => {
+        const v = buildVideoFromLesson(les, sub);
+        v.subjectId = sub.id;
+        out.push(v);
+      });
+    });
+    KAAJI_SPECIALS.forEach((sp, i) => {
+      const v = buildCustomAIVideo(sp.topic);
+      v.id = `vid-special-${i}`;
+      v.subjectId = "special";
+      v.subjectName = sp.sub;
+      v.subjectIcon = sp.icon;
+      out.unshift(v);
+    });
+    return out;
+  }
+
+  /* -------------------------------------------------------------------
+     VIEW: KAAJI AI INTERACTIVE VIDEO STUDIO
+     ------------------------------------------------------------------- */
+  function renderVideos(container, { onXP, onNavigate, openTopic = null }) {
+    stopVideo();
+    const featured = getFeaturedVideos();
+    let activeVideo = openTopic
+      ? (typeof openTopic === "string" ? buildCustomAIVideo(openTopic) : openTopic)
+      : featured[0];
+    let filterSub = "all";
+    let filterQ = "";
+
+    let sceneIdx = 0;
+    let playing = false;
+    let speed = 1.0;
+    let voiceOn = true;
+    let sceneElapsed = 0;
+    let sceneDur = 8500;
+    let waitingCheckpoint = false;
+    let checkpointAnswered = {};
+    let rafId = null;
+    let lastTs = performance.now();
+
+    container.innerHTML = `
+      <div class="view-header">
+        <div>
+          <h1 class="view-title">🎬 Kaaji AI Interactive Video Studio</h1>
+          <p class="view-sub"><strong>${featured.length} ready-to-play 3D animated videos</strong> taught by <strong>Kaaji the Rhinoceros</strong> — or generate a custom video on any topic!</p>
+        </div>
+        <div class="kaaji-chip">
+          <img src="assets/kaaji-teacher.jpg" alt="Kaaji" />
+          <span>${featured.length} Videos Ready 🦏</span>
+        </div>
+      </div>
+
+      <div class="card mb-2" style="background:linear-gradient(125deg, rgba(99,102,241,0.16), rgba(6,182,212,0.10)); border-color:rgba(99,102,241,0.38)">
+        <div class="row" style="gap:10px; flex-wrap:wrap">
+          <input type="text" id="aiTopicInput" placeholder="Ask Kaaji to generate an AI video on any topic (e.g., Black Holes, Gravity, Supply & Demand)..." style="flex:1; min-width:260px" />
+          <button class="btn btn-primary" id="aiGenBtn">✨ Generate Video</button>
+          <button class="btn" id="aiJumpCourseBtn">🎓 Generate Course</button>
+        </div>
+      </div>
+
+      <div class="lab-grid-layout">
+        <div class="card" style="padding:14px">
+          <div class="video-stage" id="videoStage">
+            <canvas id="vidCanvas" width="900" height="506"></canvas>
+            <div class="video-checkpoint hidden" id="vidCheckpoint"></div>
+            <div class="video-subtitles" id="vidSubtitles"></div>
+          </div>
+
+          <div class="video-chapters mt-2" id="vidChapters"></div>
+
+          <div class="row-between mt-2">
+            <div class="row">
+              <button class="btn btn-primary btn-sm" id="vidPlayBtn">&#9654; Play</button>
+              <button class="btn btn-sm" id="vidPrevBtn">&laquo; Prev</button>
+              <button class="btn btn-sm" id="vidNextBtn">Next &raquo;</button>
+              <button class="btn btn-sm" id="vidRestartBtn">&#8635; Restart</button>
+            </div>
+            <div class="row">
+              <button class="btn btn-sm" id="vidVoiceBtn">&#128266; Voice: ON</button>
+              <select id="vidVoicePick" title="Choose Kaaji's voice" style="padding:5px 8px; font-size:12px; max-width:170px"><option value="">Auto Friendly Voice</option></select>
+              <select id="vidSpeed" style="padding:5px 8px; font-size:12.5px">
+                <option value="0.8">0.8×</option>
+                <option value="0.95">0.95×</option>
+                <option value="1" selected>1.0×</option>
+                <option value="1.15">1.15×</option>
+                <option value="1.35">1.35×</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row-between mt-2 muted" style="font-size:12.5px">
+            <span id="vidSceneInfo">Scene 1 / 6</span>
+            <div class="row" id="vidQuickLinks"></div>
+          </div>
+        </div>
+
+        <div class="card" style="padding:14px; display:flex; flex-direction:column; gap:8px">
+          <div class="row-between">
+            <h3 style="margin:0">Video Library</h3>
+            <span class="chip accent" id="vidCountChip">${featured.length}</span>
+          </div>
+          <input type="search" id="vidSearch" placeholder="Search videos..." style="width:100%; padding:7px 10px; font-size:12.5px" />
+          <select id="vidSubFilter" style="width:100%; padding:6px 9px; font-size:12.5px">
+            <option value="all">All Subjects &amp; Specials (${featured.length})</option>
+            <option value="special">✨ Kaaji Specials (${KAAJI_SPECIALS.length})</option>
+            ${window.ATLAS_SUBJECTS.map(s => `<option value="${s.id}">${s.icon} ${esc(s.name)} (${s.lessons.length})</option>`).join("")}
+          </select>
+          <div style="display:flex; flex-direction:column; gap:6px; max-height:395px; overflow-y:auto" id="vidList"></div>
+        </div>
+      </div>
+
+      <div class="card mt-2">
+        <h3 style="margin-bottom:10px">🔥 Curated Kaaji Video Playlists</h3>
+        <div class="grid-3">
+          ${VIDEO_PLAYLISTS.map(pl => `
+            <button class="card interactive" data-pl="${pl.subId}" style="text-align:left; font-family:inherit; padding:12px 14px; cursor:pointer">
+              <div class="row" style="gap:10px; flex-wrap:nowrap">
+                <span style="font-size:24px">${pl.icon}</span>
+                <div style="min-width:0">
+                  <div style="font-weight:750; font-size:13.5px; color:var(--text)">${esc(pl.title)}</div>
+                  <div class="muted" style="font-size:11.5px">${esc(pl.desc)}</div>
+                </div>
+              </div>
+            </button>
+          `).join("")}
+        </div>
+      </div>
+
+      <div class="card mt-2">
+        <h3 id="vidScriptTitle">Kaaji's Narration Script</h3>
+        <div class="grid-3 mt-2" id="vidStoryboard"></div>
+      </div>
+    `;
+
+    const $ = id => container.querySelector(id);
+    const canvas = $("#vidCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let selectedVoiceURI = "";
+    let speechSeq = 0;
+
+    function pickFriendlyVoice() {
+      const synth = window.speechSynthesis;
+      if (!synth) return null;
+      const voices = synth.getVoices() || [];
+      if (!voices.length) return null;
+      if (selectedVoiceURI) {
+        const chosen = voices.find(v => v.voiceURI === selectedVoiceURI);
+        if (chosen) return chosen;
+      }
+      // Prefer expressive Neural / Natural / Online voices first!
+      const preferred = [
+        /Natural|Neural|Aria|Jenny|Neerja|Sonia|Libby|Natasha|Guy|Ryan|Prabhat/i,
+        /Google UK English|Google US English|Google हिन्दी/i,
+        /Samantha|Karen|Moira|Tessa|Zira|Hazel|Susan/i
+      ];
+      for (const rx of preferred) {
+        const hit = voices.find(v => /en|hi/i.test(v.lang) && rx.test(v.name));
+        if (hit) return hit;
+      }
+      return voices.find(v => /^en/i.test(v.lang)) || voices[0];
+    }
+
+    function populateVoices() {
+      const sel = $("#vidVoicePick");
+      if (!sel || !window.speechSynthesis) return;
+      const list = (window.speechSynthesis.getVoices() || []).filter(v => /en|hi/i.test(v.lang));
+      if (!list.length) return;
+      const autoV = pickFriendlyVoice();
+      sel.innerHTML = `<option value="">Auto: ${esc((autoV?.name || "Friendly").slice(0, 22))}</option>` +
+        list.slice(0, 18).map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === selectedVoiceURI ? "selected" : ""}>${esc(v.name.slice(0, 28))}</option>`).join("");
+    }
+    populateVoices();
+    try { if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = populateVoices; } catch (_) {}
+
+    function cancelSpeech() {
+      speechSeq += 1;
+      try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) {}
+    }
+
+    function friendlyScript(text) {
+      return String(text || "")
+        .replace(/•/g, ", ")
+        .replace(/\s*\|\s*/g, ". ")
+        .replace(/→/g, " leads to ")
+        .replace(/↔/g, " pairs with ")
+        .replace(/≈/g, " is about ")
+        .replace(/Δ/g, "delta ")
+        .replace(/θ/g, "theta")
+        .replace(/λ/g, "lambda")
+        .replace(/π/g, "pi");
+    }
+
+    function speakScene(scene) {
+      cancelSpeech();
+      if (!voiceOn || !playing || !window.speechSynthesis) return;
+      const mySeq = speechSeq;
+      const clean = friendlyScript(scene.narration);
+      // Split into short conversational sentences for natural human pacing & pauses!
+      const parts = clean.match(/[^.!?]+[.!?]*/g)?.map(s => s.trim()).filter(Boolean) || [clean];
+      const voice = pickFriendlyVoice();
+
+      const speakPart = (i) => {
+        if (mySeq !== speechSeq || !playing || !voiceOn) return;
+        if (i >= parts.length) {
+          if (scene.checkpoint && !checkpointAnswered[sceneIdx]) triggerCheckpoint(scene);
+          else advanceScene();
+          return;
+        }
+        try {
+          const u = new SpeechSynthesisUtterance(parts[i]);
+          if (voice) u.voice = voice;
+          u.rate = Math.max(0.78, Math.min(1.38, speed * 1.0));
+          // Slight warm human pitch variation sentence to sentence
+          u.pitch = i === 0 ? 1.08 : (i % 2 === 0 ? 1.04 : 1.0);
+          u.volume = 1.0;
+          u.onend = () => {
+            if (mySeq !== speechSeq || !playing || waitingCheckpoint) return;
+            setTimeout(() => speakPart(i + 1), 190); // gentle human breath pause
+          };
+          u.onerror = () => {
+            if (mySeq !== speechSeq || !playing || waitingCheckpoint) return;
+            setTimeout(() => speakPart(i + 1), 120);
+          };
+          window.speechSynthesis.speak(u);
+        } catch (_) {}
+      };
+      speakPart(0);
+    }
+
+    function triggerCheckpoint(scene) {
+      waitingCheckpoint = true;
+      playing = false;
+      cancelSpeech();
+      $("#vidPlayBtn").innerHTML = "&#9654; Play";
+      const box = $("#vidCheckpoint");
+      box.classList.remove("hidden");
+      box.innerHTML = `
+        <div class="vc-card">
+          <div class="row mb-1" style="gap:10px">
+            <img src="assets/kaaji-teacher.jpg" alt="Kaaji" style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #38bdf8" />
+            <span class="chip primary">Kaaji Checkpoint • +15 XP</span>
+          </div>
+          <h3 style="margin:6px 0 12px; color:#fff">${esc(scene.checkpoint.q)}</h3>
+          <div>
+            ${scene.checkpoint.opts.map((o, i) => `
+              <button class="quiz-opt" data-vopt="${i}" style="margin-top:6px">
+                <span class="opt-letter">${String.fromCharCode(65 + i)}</span>
+                <span>${esc(o)}</span>
+              </button>
+            `).join("")}
+          </div>
+          <div id="vcFeedback"></div>
+          <button class="btn btn-primary btn-sm mt-2 hidden" id="vcResume">Resume Video &rarr;</button>
+        </div>
+      `;
+      box.querySelectorAll("[data-vopt]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const picked = parseInt(btn.dataset.vopt, 10);
+          const correct = scene.checkpoint.ans;
+          checkpointAnswered[sceneIdx] = true;
+          box.querySelectorAll("[data-vopt]").forEach((b, i) => {
+            b.disabled = true;
+            if (i === correct) b.classList.add("correct");
+            else if (i === picked) b.classList.add("wrong");
+          });
+          box.querySelector("#vcFeedback").innerHTML = `<div class="quiz-explain"><strong>${picked === correct ? "Kaaji says: Spot on! 🎉" : "Kaaji says: Good try!"}</strong> ${esc(scene.checkpoint.exp)}</div>`;
+          if (picked === correct && onXP) onXP(15, `vidchk:${activeVideo.id}:${sceneIdx}`);
+          const resBtn = box.querySelector("#vcResume");
+          resBtn.classList.remove("hidden");
+          resBtn.addEventListener("click", () => {
+            waitingCheckpoint = false;
+            box.classList.add("hidden");
+            playing = true;
+            $("#vidPlayBtn").innerHTML = "&#10074;&#10074; Pause";
+            advanceScene();
+          });
+        });
+      });
+    }
+
+    function advanceScene() {
+      if (sceneIdx < activeVideo.scenes.length - 1) {
+        sceneIdx += 1;
+        sceneElapsed = 0;
+        const sc = activeVideo.scenes[sceneIdx];
+        sceneDur = Math.max(6000, Math.min(18000, sc.narration.length * 62)) / speed;
+        updateMetaUI();
+        if (playing) {
+          if (sc.checkpoint && !checkpointAnswered[sceneIdx]) triggerCheckpoint(sc);
+          else speakScene(sc);
+        }
+      } else {
+        playing = false;
+        cancelSpeech();
+        $("#vidPlayBtn").innerHTML = "&#9654; Replay";
+        if (onXP) onXP(20, `vid:${activeVideo.id}`);
+      }
+    }
+
+    function jumpToScene(i) {
+      waitingCheckpoint = false;
+      $("#vidCheckpoint").classList.add("hidden");
+      sceneIdx = Math.max(0, Math.min(activeVideo.scenes.length - 1, i));
+      sceneElapsed = 0;
+      const sc = activeVideo.scenes[sceneIdx];
+      sceneDur = Math.max(6000, Math.min(18000, sc.narration.length * 62)) / speed;
+      updateMetaUI();
+      if (playing) {
+        if (sc.checkpoint && !checkpointAnswered[sceneIdx]) triggerCheckpoint(sc);
+        else speakScene(sc);
+      }
+    }
+
+    function updateMetaUI() {
+      const sc = activeVideo.scenes[sceneIdx];
+      $("#vidSceneInfo").textContent = `${activeVideo.title}  •  Scene ${sceneIdx + 1} / ${activeVideo.scenes.length}`;
+      $("#vidSubtitles").textContent = sc.narration;
+      $("#vidScriptTitle").textContent = `Kaaji's Narration Script — ${activeVideo.title}`;
+
+      $("#vidChapters").innerHTML = activeVideo.scenes.map((s, i) => `
+        <button class="vc-chapter ${i === sceneIdx ? "active" : ""} ${i < sceneIdx ? "done" : ""}" data-ch="${i}" title="${esc(s.title)}">
+          <span>${i + 1}. ${esc(s.badge)}</span>
+        </button>
+      `).join("");
+      $("#vidChapters").querySelectorAll("[data-ch]").forEach(b => {
+        b.addEventListener("click", () => jumpToScene(parseInt(b.dataset.ch, 10)));
+      });
+
+      $("#vidStoryboard").innerHTML = activeVideo.scenes.map((s, i) => `
+        <div class="card interactive" data-sb="${i}" style="padding:12px; border-color:${i === sceneIdx ? activeVideo.color : "var(--border)"}">
+          <div class="chip ${i === sceneIdx ? "primary" : ""} mb-1">${i + 1} • ${esc(s.badge)}</div>
+          <div style="font-weight:750; font-size:13.5px">${esc(s.title)}</div>
+          <p class="muted mt-1" style="font-size:12px; margin-bottom:0">${esc(s.narration.slice(0, 120))}${s.narration.length > 120 ? "…" : ""}</p>
+        </div>
+      `).join("");
+      $("#vidStoryboard").querySelectorAll("[data-sb]").forEach(b => {
+        b.addEventListener("click", () => jumpToScene(parseInt(b.dataset.sb, 10)));
+      });
+
+      const ql = [];
+      if (activeVideo.lessonRef) ql.push(`<button class="btn btn-sm btn-ghost" id="vlOpenLes">Open Lesson &rarr;</button>`);
+      if (activeVideo.labRef) ql.push(`<button class="btn btn-sm btn-ghost" id="vlOpenLab">Open Lab &rarr;</button>`);
+      $("#vidQuickLinks").innerHTML = ql.join("");
+      if (activeVideo.lessonRef && $("#vlOpenLes")) {
+        $("#vlOpenLes").addEventListener("click", () => onNavigate("library", activeVideo.lessonRef));
+      }
+      if (activeVideo.labRef && $("#vlOpenLab")) {
+        $("#vlOpenLab").addEventListener("click", () => onNavigate("labs", { labId: activeVideo.labRef }));
+      }
+    }
+
+    function drawFrame(now) {
+      const dt = Math.min(80, now - lastTs);
+      lastTs = now;
+      if (playing && !waitingCheckpoint) {
+        sceneElapsed += dt;
+        if ((!voiceOn || !window.speechSynthesis) && sceneElapsed >= sceneDur) {
+          advanceScene();
+        }
+      }
+
+      const t = now * 0.001;
+      const W = canvas.width, H = canvas.height;
+      const sc = activeVideo.scenes[sceneIdx];
+      const col = sc.color || activeVideo.color || "#6366f1";
+
+      // Draw AI-generated Kaaji scene art with gentle Ken Burns motion
+      const bgImg = KAAJI_IMGS[sc.art] || KAAJI_IMGS.teacher;
+      ctx.fillStyle = "#060b18";
+      ctx.fillRect(0, 0, W, H);
+      if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+        const zoom = 1.04 + Math.sin(t * 0.25) * 0.03;
+        const panX = Math.sin(t * 0.3) * 14;
+        const ratio = bgImg.naturalWidth / bgImg.naturalHeight;
+        let dw = W * zoom, dh = dw / ratio;
+        if (dh < H * zoom) { dh = H * zoom; dw = dh * ratio; }
+        ctx.save();
+        ctx.globalAlpha = 0.86;
+        ctx.drawImage(bgImg, (W - dw) / 2 + panX, (H - dh) / 2, dw, dh);
+        ctx.restore();
+      }
+
+      // Dark cinematic scrim so kinetic lesson text & 3D scene pop!
+      const scrim = ctx.createLinearGradient(0, 0, W * 0.85, 0);
+      scrim.addColorStop(0, "rgba(5, 8, 22, 0.94)");
+      scrim.addColorStop(0.54, "rgba(5, 8, 22, 0.68)");
+      scrim.addColorStop(1, "rgba(5, 8, 22, 0.14)");
+      ctx.fillStyle = scrim;
+      ctx.fillRect(0, 0, W, H);
+
+      // --- RICH 3D MOVING OBJECTS LAYER (EVERY VIDEO & SCENE!) ---
+      const cx3 = W * 0.74, cy3 = H * 0.43;
+      const proj = (x, y, z, rx = 0, ry = 0) => {
+        const cosY = Math.cos(ry), sinY = Math.sin(ry);
+        const x1 = x * cosY - z * sinY, z1 = x * sinY + z * cosY;
+        const cosX = Math.cos(rx), sinX = Math.sin(rx);
+        const y2 = y * cosX - z1 * sinX, z2 = y * sinX + z1 * cosX;
+        const s = 340 / (340 + z2);
+        return { x: cx3 + x1 * s, y: cy3 + y2 * s, s, z: z2 };
+      };
+
+      ctx.save();
+      // Continuous shooting comets / light streaks across the stage
+      for (let m = 0; m < 3; m++) {
+        const prog = ((t * (0.28 + m * 0.08) + m * 0.37) % 1.4) - 0.2;
+        const sx = W * prog, sy = 70 + m * 145 + prog * 95;
+        const grad = ctx.createLinearGradient(sx, sy, sx - 90, sy - 26);
+        grad.addColorStop(0, m === 0 ? "#67e8f9cc" : "#fde047aa");
+        grad.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.strokeStyle = grad; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx - 90, sy - 26); ctx.stroke();
+      }
+
+      // Floating 3D warp bokeh particles
+      for (let i = 0; i < 34; i++) {
+        const ang = i * 2.3999 + t * 0.28;
+        const rad = 85 + ((i * 53 + t * 48) % 270);
+        const px = W * 0.52 + Math.cos(ang) * rad * 1.6;
+        const py = H * 0.48 + Math.sin(ang) * rad * 0.9;
+        const r = 1.2 + (rad / 270) * 2.8;
+        ctx.fillStyle = i % 3 === 0 ? "#67e8f999" : i % 3 === 1 ? "#c4b5fd88" : "#fde04777";
+        ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+      }
+
+      const subKey = String(activeVideo.subjectId || activeVideo.subjectName || "").toLowerCase();
+      if (subKey.includes("abacus")) {
+        // 3D Moving Soroban Abacus Frame with Sliding Glowing Beads!
+        ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 3;
+        ctx.strokeRect(cx3 - 92, cy3 - 92, 184, 184);
+        ctx.fillStyle = "#b45309"; ctx.fillRect(cx3 - 92, cy3 - 30, 184, 8);
+        for (let r = 0; r < 5; r++) {
+          const rx = cx3 - 68 + r * 34;
+          ctx.strokeStyle = "rgba(226,232,240,0.45)"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(rx, cy3 - 90); ctx.lineTo(rx, cy3 + 90); ctx.stroke();
+          const hOn = Math.sin(t * 2.4 + r * 1.1) > 0;
+          ctx.fillStyle = hOn ? "#38bdf8" : "#fde047";
+          ctx.beginPath(); ctx.ellipse(rx, hOn ? cy3 - 44 : cy3 - 72, 13, 9, 0, 0, Math.PI * 2); ctx.fill();
+          const eCount = 1 + Math.floor((Math.sin(t * 2.1 + r * 1.6) * 0.5 + 0.5) * 4);
+          for (let e = 0; e < 4; e++) {
+            const up = e < eCount;
+            const ey = up ? cy3 - 8 + e * 20 : cy3 + 16 + e * 20;
+            ctx.fillStyle = up ? "#34d399" : "#f59e0b";
+            ctx.beginPath(); ctx.ellipse(rx, ey, 13, 8.5, 0, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      } else if (subKey.includes("astro") || subKey.includes("geo") || subKey.includes("space")) {
+        // 3D Spinning Ringed Planet + Orbiting Moon!
+        const pr = 56;
+        const pGrad = ctx.createRadialGradient(cx3 - 18, cy3 - 18, 6, cx3, cy3, pr);
+        pGrad.addColorStop(0, "#67e8f9"); pGrad.addColorStop(0.55, "#2563eb"); pGrad.addColorStop(1, "#0f172a");
+        ctx.fillStyle = pGrad; ctx.beginPath(); ctx.arc(cx3, cy3, pr, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "rgba(253,224,71,0.78)"; ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.ellipse(cx3, cy3, 118, 30, -0.28 + Math.sin(t * 0.5) * 0.08, 0, Math.PI * 2); ctx.stroke();
+        const mp = proj(Math.cos(t * 1.5) * 126, Math.sin(t * 1.5) * 28, Math.sin(t * 1.5) * 126, 0.25, 0);
+        ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(mp.x, mp.y, 11 * mp.s, 0, Math.PI * 2); ctx.fill();
+      } else if (subKey.includes("bio") || subKey.includes("health") || sc.visual === "nodes") {
+        // 3D Rotating DNA Double Helix
+        for (let i = -8; i <= 8; i++) {
+          const y = i * 15, a = i * 0.45 + t * 2.1;
+          const p1 = proj(Math.cos(a) * 68, y, Math.sin(a) * 68, 0.25, t * 0.35);
+          const p2 = proj(Math.cos(a + Math.PI) * 68, y, Math.sin(a + Math.PI) * 68, 0.25, t * 0.35);
+          ctx.strokeStyle = "rgba(148,163,184,0.48)"; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+          ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.arc(p1.x, p1.y, 6 * p1.s, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ec4899"; ctx.beginPath(); ctx.arc(p2.x, p2.y, 6 * p2.s, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (subKey.includes("chem")) {
+        // 3D Rotating Molecular Lattice + Orbiting Electrons
+        const center = proj(0, 0, 0, 0, 0);
+        const nodes = [0,1,2,3,4,5].map(i => {
+          const a = (i / 6) * Math.PI * 2;
+          return proj(Math.cos(a) * 86, Math.sin(a) * 86, Math.sin(a * 2) * 35, 0.45 + Math.sin(t * 0.6) * 0.2, t * 1.1);
+        });
+        nodes.forEach((n, i) => {
+          ctx.strokeStyle = "#22d3ee99"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(center.x, center.y); ctx.lineTo(n.x, n.y); ctx.stroke();
+          const nxt = nodes[(i + 1) % nodes.length];
+          ctx.strokeStyle = "rgba(16,185,129,0.55)"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(n.x, n.y); ctx.lineTo(nxt.x, nxt.y); ctx.stroke();
+          ctx.fillStyle = i % 2 === 0 ? "#10b981" : "#38bdf8";
+          ctx.beginPath(); ctx.arc(n.x, n.y, 12 * n.s, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(center.x, center.y, 19, 0, Math.PI * 2); ctx.fill();
+      } else if (subKey.includes("music")) {
+        // 3D Bouncing Equalizer Towers & Floating Musical Notes
+        for (let b = -4; b <= 4; b++) {
+          const bh = 32 + Math.abs(Math.sin(t * 3.8 + b * 0.65)) * 115;
+          const bx = cx3 + b * 24;
+          ctx.fillStyle = b % 2 === 0 ? "#f43f5e" : "#38bdf8";
+          ctx.beginPath(); ctx.roundRect(bx - 8, cy3 + 75 - bh, 16, bh, 5); ctx.fill();
+        }
+        ctx.fillStyle = "#fde047"; ctx.font = "bold 28px serif";
+        for (let n = 0; n < 3; n++) {
+          const nx = cx3 - 75 + n * 70 + Math.sin(t * 1.8 + n) * 14;
+          const ny = cy3 - 55 - ((t * 35 + n * 40) % 65);
+          ctx.fillText(n % 2 === 0 ? "♪" : "♫", nx, ny);
+        }
+      } else if (subKey.includes("cs") || sc.visual === "grid") {
+        // 3D Spinning Cube inside Scrolling Synthwave Horizon Grid
+        ctx.strokeStyle = col + "66"; ctx.lineWidth = 1.2;
+        for (let gx = -5; gx <= 5; gx++) {
+          const a = proj(gx * 52, 108, -40, 0.52, 0), b = proj(gx * 52, 108, 300, 0.52, 0);
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        }
+        const scroll = (t * 68) % 42;
+        for (let gz = -40; gz <= 300; gz += 42) {
+          const z = gz - scroll;
+          const a = proj(-260, 108, z, 0.52, 0), b = proj(260, 108, z, 0.52, 0);
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        }
+        const cv = [[-46,-46,-46],[46,-46,-46],[46,46,-46],[-46,46,-46],[-46,-46,46],[46,-46,46],[46,46,46],[-46,46,46]].map(v => proj(v[0], v[1] - 18, v[2], t * 0.9, t * 1.2));
+        [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]].forEach(([i,j]) => {
+          ctx.strokeStyle = "#67e8f9"; ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.moveTo(cv[i].x, cv[i].y); ctx.lineTo(cv[j].x, cv[j].y); ctx.stroke();
+        });
+      } else if (subKey.includes("econ")) {
+        // 3D Animated Rising Growth Bars & Glowing Trend Arrow
+        for (let i = 0; i < 6; i++) {
+          const bh = 30 + (i * 22) + Math.sin(t * 2.5 + i) * 18;
+          const bx = cx3 - 92 + i * 32;
+          ctx.fillStyle = i === 5 ? "#fde047" : "#14b8a6";
+          ctx.beginPath(); ctx.roundRect(bx, cy3 + 82 - bh, 22, bh, 4); ctx.fill();
+        }
+        ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(cx3 - 95, cy3 + 52); ctx.lineTo(cx3 - 20, cy3 + 10); ctx.lineTo(cx3 + 88, cy3 - 78 + Math.sin(t * 3) * 8);
+        ctx.stroke();
+      } else if (sc.visual === "waves") {
+        // 3D Undulating Wave Ribbon
+        for (let row = -2; row <= 2; row++) {
+          ctx.strokeStyle = row === 0 ? "#22d3ee" : col + "99";
+          ctx.lineWidth = row === 0 ? 2.8 : 1.6;
+          ctx.beginPath();
+          for (let ix = -140; ix <= 140; ix += 14) {
+            const wy = Math.sin(ix * 0.045 + t * 3.0 + row * 0.7) * 34;
+            const p = proj(ix, wy + row * 20, row * 24, 0.35, Math.sin(t * 0.45) * 0.28);
+            if (ix === -140) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+          }
+          ctx.stroke();
+        }
+      } else {
+        // 3D Gyroscopic Rings + Spinning Octahedron Crystal + Orbiting Sparks
+        for (let r = 0; r < 3; r++) {
+          ctx.strokeStyle = r === 0 ? "#fde047cc" : r === 1 ? "#38bdf8cc" : col + "cc";
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          for (let s = 0; s <= 36; s++) {
+            const th = (s / 36) * Math.PI * 2;
+            const rad = 74 + r * 20;
+            const p = proj(Math.cos(th) * rad, Math.sin(th) * rad, 0, t * (0.9 + r * 0.4), t * (0.6 - r * 0.3));
+            if (s === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+          }
+          ctx.stroke();
+        }
+        const verts = [[0,-68,0],[0,68,0],[62,0,0],[-62,0,0],[0,0,62],[0,0,-62]].map(v => proj(v[0], v[1], v[2], 0.42 + Math.sin(t * 0.8) * 0.3, t * 1.15));
+        [[0,2],[0,3],[0,4],[0,5],[1,2],[1,3],[1,4],[1,5],[2,4],[4,3],[3,5],[5,2]].forEach(([i, j]) => {
+          ctx.strokeStyle = "#ffffffcc"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(verts[i].x, verts[i].y); ctx.lineTo(verts[j].x, verts[j].y); ctx.stroke();
+        });
+      }
+      ctx.restore();
+
+      // --- FLOATING HOLOGRAPHIC TOPIC WRITING SCREENS ---
+      const floatSnippets = [
+        activeVideo.title.slice(0, 22),
+        ...(sc.bullets || []).slice(0, 2).map(b => b.slice(0, 24)),
+        sc.formula ? sc.formula.slice(0, 22) : (activeVideo.subjectName || "Key Concept").slice(0, 22)
+      ].filter(Boolean);
+      ctx.save();
+      floatSnippets.slice(0, 3).forEach((txt, fi) => {
+        const fx = (fi === 0 ? W * 0.56 : fi === 1 ? W * 0.72 : W * 0.48) + Math.sin(t * (0.75 + fi * 0.2) + fi * 2.1) * 18;
+        const fy = (fi === 0 ? 52 : fi === 1 ? H - 156 : 196) + Math.cos(t * (0.85 + fi * 0.15) + fi * 1.4) * 12;
+        const rot = Math.sin(t * 0.6 + fi * 1.7) * 0.045;
+        ctx.save();
+        ctx.translate(fx, fy);
+        ctx.rotate(rot);
+        ctx.fillStyle = "rgba(15, 23, 42, 0.54)";
+        ctx.strokeStyle = fi === 1 ? "rgba(56, 189, 248, 0.45)" : "rgba(167, 139, 250, 0.42)";
+        ctx.lineWidth = 1.4;
+        const tw = Math.min(205, Math.max(115, txt.length * 7.8 + 26));
+        ctx.beginPath(); ctx.roundRect(-tw / 2, -16, tw, 32, 9); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = fi === 1 ? "#67e8f9" : fi === 2 ? "#fde047" : "#e0e7ff";
+        ctx.font = "700 11.5px 'Segoe UI', system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(txt, 0, 4);
+        ctx.restore();
+      });
+      ctx.restore();
+
+      // Smooth slide-in offset at start of each scene
+      const enter = Math.min(1, sceneElapsed / 420);
+      const slideX = (1 - Math.pow(1 - enter, 3)) * 0 + (1 - enter) * -28;
+      ctx.save();
+      ctx.globalAlpha = 0.25 + 0.75 * enter;
+      ctx.translate(slideX, 0);
+
+      // Animated badge pill
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.roundRect(48, 44, Math.max(145, sc.badge.length * 9.5 + 34), 30, 15);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 12.5px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText(sc.badge, 65, 64);
+
+      // Title
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 36px 'Segoe UI', system-ui, sans-serif";
+      const words = sc.title.split(" ");
+      let line = "", ty = 132;
+      for (const word of words) {
+        const test = line ? line + " " + word : word;
+        if (ctx.measureText(test).width > 475) {
+          ctx.fillText(line, 48, ty);
+          line = word;
+          ty += 44;
+        } else line = test;
+      }
+      if (line) { ctx.fillText(line, 48, ty); ty += 44; }
+
+      // Optional formula box
+      if (sc.formula) {
+        ctx.fillStyle = "rgba(9,14,30,0.82)";
+        ctx.strokeStyle = "#22d3ee";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(48, ty, 455, 52, 10);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#67e8f9";
+        ctx.font = "700 18px Consolas, monospace";
+        ctx.fillText(sc.formula.slice(0, 40), 66, ty + 32);
+        ty += 70;
+      }
+
+      // Kinetic bullets
+      if (sc.bullets && sc.bullets.length) {
+        ctx.font = "600 18.5px 'Segoe UI', system-ui, sans-serif";
+        sc.bullets.slice(0, 3).forEach((b, i) => {
+          const reveal = Math.min(1, Math.max(0, (sceneElapsed - i * 380) / 450));
+          const alpha = playing ? 0.45 + 0.55 * reveal : 0.94;
+          ctx.fillStyle = `rgba(241,245,249,${alpha})`;
+          ctx.fillText(`•  ${b.slice(0, 44)}${b.length > 44 ? "…" : ""}`, 52, ty + 14 + i * 36);
+        });
+      }
+      ctx.restore();
+
+      // Animated equalizer bars beside Kaaji while speaking
+      if (playing) {
+        for (let b = 0; b < 5; b++) {
+          const bh = 8 + Math.abs(Math.sin(t * 9 + b * 1.15)) * 26;
+          ctx.fillStyle = b % 2 === 0 ? "#22d3ee" : "#a855f7";
+          ctx.beginPath();
+          ctx.roundRect(W - 196 + b * 7, H - 78 - bh, 4.5, bh, 2);
+          ctx.fill();
+        }
+      }
+
+      // Animated Kaaji the Rhinoceros Teacher PIP badge (bottom-right)
+      const bounce = playing ? Math.sin(t * 7.5) * 4 : Math.sin(t * 2) * 2;
+      const kx = W - 102, ky = H - 100 + bounce, kr = 56;
+      if (playing) {
+        const pulseR = kr + 6 + (Math.sin(t * 9) * 0.5 + 0.5) * 10;
+        ctx.strokeStyle = "#22d3ee99";
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(kx, ky, pulseR, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.save();
+      ctx.beginPath(); ctx.arc(kx, ky, kr, 0, Math.PI * 2); ctx.clip();
+      const tImg = KAAJI_IMGS.teacher;
+      if (tImg && tImg.complete && tImg.naturalWidth > 0) {
+        ctx.drawImage(tImg, kx - kr, ky - kr, kr * 2, kr * 2);
+      } else {
+        ctx.fillStyle = "#312e81"; ctx.fillRect(kx - kr, ky - kr, kr * 2, kr * 2);
+      }
+      ctx.restore();
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(kx, ky, kr, 0, Math.PI * 2); ctx.stroke();
+
+      // Kaaji name tag
+      ctx.fillStyle = "rgba(9,14,30,0.88)";
+      ctx.beginPath(); ctx.roundRect(kx - 52, ky + kr - 10, 104, 24, 12); ctx.fill();
+      ctx.fillStyle = "#fde047";
+      ctx.font = "700 11.5px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(playing ? "Kaaji • Speaking" : "Kaaji • Teacher", kx, ky + kr + 6);
+      ctx.textAlign = "left";
+
+      // Progress bar
+      const prog = Math.min(1, sceneElapsed / sceneDur);
+      ctx.fillStyle = "rgba(255,255,255,0.18)";
+      ctx.fillRect(0, H - 6, W, 6);
+      ctx.fillStyle = col;
+      ctx.fillRect(0, H - 6, W * ((sceneIdx + (playing ? prog : 0)) / activeVideo.scenes.length), 6);
+
+      rafId = requestAnimationFrame(drawFrame);
+    }
+
+    function renderVidList() {
+      const q = filterQ.trim().toLowerCase();
+      const filtered = featured.filter(v => {
+        const matchSub = filterSub === "all" || v.subjectId === filterSub;
+        const matchQ = !q || v.title.toLowerCase().includes(q) || v.subjectName.toLowerCase().includes(q);
+        return matchSub && matchQ;
+      });
+      $("#vidCountChip").textContent = String(filtered.length);
+      const listEl = $("#vidList");
+      listEl.innerHTML = filtered.length ? filtered.map(v => `
+        <button class="lesson-list-item ${v.id === activeVideo.id ? "active" : ""}" data-vid-id="${v.id}">
+          <span style="font-size:17px">${v.subjectIcon}</span>
+          <span style="flex:1; min-width:0">
+            <div style="font-weight:700; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">${esc(v.title)}</div>
+            <div class="muted" style="font-size:11px">${esc(v.subjectName)} • ${v.scenes.length} scenes</div>
+          </span>
+        </button>
+      `).join("") : `<div class="muted" style="font-size:12.5px; padding:14px; text-align:center">No matching videos.</div>`;
+      listEl.querySelectorAll("[data-vid-id]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const hit = featured.find(x => x.id === btn.dataset.vidId);
+          if (hit) loadVideo(hit, true);
+        });
+      });
+    }
+
+    function loadVideo(v, autoplay = true) {
+      cancelSpeech();
+      activeVideo = v;
+      sceneIdx = 0; sceneElapsed = 0;
+      waitingCheckpoint = false;
+      checkpointAnswered = {};
+      $("#vidCheckpoint").classList.add("hidden");
+      const sc = activeVideo.scenes[0];
+      sceneDur = Math.max(6000, Math.min(18000, sc.narration.length * 62)) / speed;
+      playing = autoplay;
+      $("#vidPlayBtn").innerHTML = playing ? "&#10074;&#10074; Pause" : "&#9654; Play";
+      updateMetaUI();
+      if (playing) speakScene(sc);
+      renderVidList();
+    }
+
+    $("#aiGenBtn").addEventListener("click", () => {
+      const val = $("#aiTopicInput").value.trim();
+      if (!val) return;
+      loadVideo(buildCustomAIVideo(val), true);
+      if (onXP) onXP(15, null, false);
+    });
+    $("#aiJumpCourseBtn")?.addEventListener("click", () => onNavigate("courses"));
+    $("#aiTopicInput").addEventListener("keydown", e => { if (e.key === "Enter") $("#aiGenBtn").click(); });
+    $("#vidSearch").addEventListener("input", e => { filterQ = e.target.value; renderVidList(); });
+    $("#vidSubFilter").addEventListener("change", e => { filterSub = e.target.value; renderVidList(); });
+    container.querySelectorAll("[data-pl]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        filterSub = btn.dataset.pl;
+        filterQ = "";
+        $("#vidSubFilter").value = filterSub;
+        $("#vidSearch").value = "";
+        renderVidList();
+        const first = featured.find(v => v.subjectId === filterSub);
+        if (first) loadVideo(first, true);
+        $("#videoStage").scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    });
+    $("#vidPlayBtn").addEventListener("click", () => {
+      if (waitingCheckpoint) return;
+      if (!playing && sceneIdx === activeVideo.scenes.length - 1 && sceneElapsed > 200) jumpToScene(0);
+      playing = !playing;
+      $("#vidPlayBtn").innerHTML = playing ? "&#10074;&#10074; Pause" : "&#9654; Play";
+      if (playing) speakScene(activeVideo.scenes[sceneIdx]);
+      else cancelSpeech();
+    });
+    $("#vidPrevBtn").addEventListener("click", () => jumpToScene(sceneIdx - 1));
+    $("#vidNextBtn").addEventListener("click", () => jumpToScene(sceneIdx + 1));
+    $("#vidRestartBtn").addEventListener("click", () => { checkpointAnswered = {}; jumpToScene(0); });
+    $("#vidVoiceBtn").addEventListener("click", () => {
+      voiceOn = !voiceOn;
+      $("#vidVoiceBtn").innerHTML = voiceOn ? "&#128266; Voice: ON" : "&#128263; Voice: OFF";
+      if (!voiceOn) cancelSpeech();
+      else if (playing) speakScene(activeVideo.scenes[sceneIdx]);
+    });
+    $("#vidVoicePick")?.addEventListener("change", e => {
+      selectedVoiceURI = e.target.value;
+      if (playing) speakScene(activeVideo.scenes[sceneIdx]);
+    });
+    $("#vidSpeed").addEventListener("change", e => {
+      speed = parseFloat(e.target.value);
+      if (playing) speakScene(activeVideo.scenes[sceneIdx]);
+    });
+
+    renderVidList();
+    updateMetaUI();
+    rafId = requestAnimationFrame(drawFrame);
+    videoStop = () => { if (rafId) cancelAnimationFrame(rafId); cancelSpeech(); };
+  }
+
+  /* -------------------------------------------------------------------
+     HELPER: PHONEPE / UPI ₹49 PAYMENT MODAL + GMAIL CONFIRMATION
+     ------------------------------------------------------------------- */
+  function openPaymentModal(course, { state, onSave, openModal, toast, onDone }) {
+    const cfg = window.ATLAS_CONFIG;
+    const note = encodeURIComponent(`Atlas Academy - ${course.title} (Rs 49)`);
+    const upiUri = `upi://pay?pa=${encodeURIComponent(cfg.upiId)}&pn=${encodeURIComponent(cfg.appName)}&am=${course.price}&cu=INR&tn=${note}`;
+    const subject = encodeURIComponent(`₹${course.price} Payment Confirmation — ${course.title}`);
+    const body = encodeURIComponent(
+      `Hi Atlas Academy Team,\n\nI would like to unlock the ₹${course.price} course:\n"${course.title}"\n\nMy PhonePe / UPI Number used: \nPayment UTR / Transaction ID: \n\nPlease confirm and send access instructions.\n\nThank you!`
+    );
+    const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(cfg.contactEmail)}&su=${subject}&body=${body}`;
+    const mailtoUrl = `mailto:${cfg.contactEmail}?subject=${subject}&body=${body}`;
+
+    openModal(`Unlock for ₹${course.price} — ${course.title}`, `
+      <div style="text-align:center">
+        <img src="assets/kaaji-teacher.jpg" alt="Kaaji" style="width:68px;height:68px;border-radius:50%;object-fit:cover;border:3px solid #f59e0b" />
+        <div class="mt-1"><span class="chip warn">Special Starter Price: ₹${course.price} Only</span></div>
+        <h3 class="mt-1">${esc(course.title)}</h3>
+        <p class="muted" style="font-size:13px">Pay <strong>₹${course.price}</strong> on PhonePe / any UPI app, then click Gmail below to notify <strong>${esc(cfg.contactEmail)}</strong> so your access can be verified.</p>
+      </div>
+
+      <div class="card mt-2" style="background:var(--bg-input); border-color:rgba(168,85,247,0.4)">
+        <div class="row-between">
+          <div>
+            <div class="muted" style="font-size:11px; text-transform:uppercase; letter-spacing:0.08em">PhonePe / UPI Number</div>
+            <div class="mono" style="font-size:22px; font-weight:800; color:#e9d5ff">${esc(cfg.phonepeNumber)}</div>
+            <div class="muted" style="font-size:12px">UPI ID: <span class="mono" style="color:#67e8f9; font-weight:700">${esc(cfg.upiId)}</span></div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:6px">
+            <button class="btn btn-sm" id="copyPayNum">Copy Number</button>
+            <button class="btn btn-sm" id="copyUpiId">Copy UPI ID</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2 mt-2" style="gap:10px">
+        <a href="razorpay.html?course=${encodeURIComponent(course.title)}&amount=${encodeURIComponent(course.price)}" class="btn btn-primary" style="text-decoration:none; background:linear-gradient(135deg,#1d4ed8,#3395ff)">💳 Razorpay (Cards / Debit / UPI) &rarr;</a>
+        <a href="${gmailUrl}" target="_blank" rel="noopener" class="btn btn-success" style="text-decoration:none">📧 Confirm via Gmail</a>
+      </div>
+      <div class="row mt-2" style="justify-content:center; gap:8px">
+        <a href="pay.html?course=${encodeURIComponent(course.title)}&amount=${encodeURIComponent(course.price)}" class="btn btn-sm" style="text-decoration:none">💜 Direct UPI Page</a>
+        <a href="${mailtoUrl}" class="btn btn-sm" style="text-decoration:none">Default Mail App</a>
+        <button class="btn btn-sm" id="markPaidReqBtn">✓ Mark Requested</button>
+      </div>
+      <p class="muted mt-2" style="font-size:11.5px; text-align:center">
+        Note: On desktop browsers, the PhonePe/UPI link opens if a UPI app is installed — otherwise send ₹${course.price} manually to <strong>${esc(cfg.upiId)}</strong> (<strong>${esc(cfg.phonepeNumber)}</strong>) and confirm via <strong>${esc(cfg.contactEmail)}</strong>.
+      </p>
+    `);
+
+    const cp = document.getElementById("copyPayNum");
+    if (cp) cp.addEventListener("click", () => {
+      navigator.clipboard?.writeText(cfg.phonepeNumber).catch(() => {});
+      toast(`Copied PhonePe number: ${cfg.phonepeNumber}`, "success");
+    });
+    const cupi = document.getElementById("copyUpiId");
+    if (cupi) cupi.addEventListener("click", () => {
+      navigator.clipboard?.writeText(cfg.upiId).catch(() => {});
+      toast(`Copied UPI ID: ${cfg.upiId}`, "success");
+    });
+    const req = document.getElementById("markPaidReqBtn");
+    if (req) req.addEventListener("click", () => {
+      state.paymentRequests = state.paymentRequests || [];
+      if (!state.paymentRequests.includes(course.id)) state.paymentRequests.push(course.id);
+      onSave();
+      toast(`Marked "${course.title}" as payment requested!`, "success");
+      if (onDone) onDone();
+    });
+  }
+
+  /* -------------------------------------------------------------------
+     VIEW: COURSES, ₹49 PACKS, SUBSCRIPTIONS COMING SOON & PRO
+     ------------------------------------------------------------------- */
+  function renderCourses(container, { state, onSave, onNavigate, openModal, toast }) {
+    stopVideo();
+    state.waitlist = state.waitlist || [];
+    state.paymentRequests = state.paymentRequests || [];
+    const cfg = window.ATLAS_CONFIG;
+
+    function moduleDone(m) {
+      if (m.type === "lesson") return state.completedLessons.includes(m.lessonId);
+      if (m.type === "lab") return state.visitedLabs.includes(m.labId);
+      return false;
+    }
+
+    container.innerHTML = `
+      <div class="view-header">
+        <div>
+          <h1 class="view-title">🎓 Courses, ₹49 Packs &amp; Subscriptions</h1>
+          <p class="view-sub">Free learning paths, affordable ₹49 starter packs via PhonePe/UPI, and upcoming Atlas subscriptions.</p>
+        </div>
+        <div class="kaaji-chip">
+          <img src="assets/kaaji-teacher.jpg" alt="Kaaji" />
+          <span>Guided by Kaaji</span>
+        </div>
+      </div>
+
+      <!-- AI COURSE GENERATOR BOX -->
+      <div class="card mb-2" style="background:linear-gradient(125deg, rgba(99,102,241,0.18), rgba(6,182,212,0.12)); border-color:rgba(99,102,241,0.45)">
+        <div class="row-between mb-1">
+          <div class="row" style="gap:10px">
+            <img src="assets/kaaji-teacher.jpg" alt="Kaaji" style="width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #38bdf8" />
+            <div>
+              <h3 style="margin:0">✨ AI Course Generator — Build Any Course Instantly</h3>
+              <div class="muted" style="font-size:12px">Type any topic and Kaaji designs a full multi-module course with lessons, AI videos, progress tracking &amp; certificate!</div>
+            </div>
+          </div>
+          <span class="chip accent">AI Powered • Free</span>
+        </div>
+        <div class="row mt-2" style="gap:10px; flex-wrap:wrap">
+          <input type="text" id="aiCourseTopic" placeholder="Enter any course topic (e.g., Robotics Basics, Chess Strategy, Olympiad Algebra, Python)..." style="flex:1; min-width:250px" />
+          <select id="aiCourseLevel" style="padding:8px 10px">
+            <option value="Beginner">Beginner</option>
+            <option value="Intermediate" selected>Intermediate</option>
+            <option value="Advanced">Advanced</option>
+          </select>
+          <select id="aiCourseCount" style="padding:8px 10px">
+            <option value="4">4 Modules</option>
+            <option value="6" selected>6 Modules</option>
+            <option value="8">8 Modules</option>
+          </select>
+          <button class="btn btn-primary" id="aiGenCourseBtn">✨ Generate Course</button>
+        </div>
+      </div>
+
+      ${(state.customCourses && state.customCourses.length) ? `
+        <h2 class="mt-2 mb-1">✨ Your AI-Generated Courses (${state.customCourses.length})</h2>
+        <div class="grid-2 mb-2">
+          ${state.customCourses.map(cc => {
+            const doneMap = state.customModuleDone || [];
+            const dCount = cc.modules.filter(m => doneMap.includes(m.id)).length;
+            const pct = Math.round((dCount / cc.modules.length) * 100);
+            return `
+              <div class="card" style="border-color:rgba(56,189,248,0.45)">
+                <div class="row-between">
+                  <div>
+                    <span class="chip accent mb-1">AI Generated • ${esc(cc.level)}</span>
+                    <h3 style="margin:4px 0 2px">${esc(cc.title)}</h3>
+                    <div class="muted" style="font-size:12px">${cc.modules.length} Modules &bull; Created ${esc(cc.createdLabel || "today")}</div>
+                  </div>
+                  <div class="row">
+                    <span class="chip ${pct === 100 ? "success" : "primary"}">${pct === 100 ? "✓ Done" : `${dCount}/${cc.modules.length}`}</span>
+                    <button class="btn btn-sm btn-ghost" data-del-cc="${cc.id}" title="Delete course">&#10005;</button>
+                  </div>
+                </div>
+                <div class="progress-bar mt-2 mb-2"><div class="progress-fill" style="width:${pct}%; background:#38bdf8"></div></div>
+                <div style="display:flex; flex-direction:column; gap:5px">
+                  ${cc.modules.map((m, idx) => {
+                    const isD = doneMap.includes(m.id);
+                    return `
+                      <div class="lesson-list-item ${isD ? "done" : ""}" style="padding:7px 10px; font-size:12.5px; cursor:default">
+                        <button class="check" data-tog-cm="${m.id}" title="Toggle complete" style="cursor:pointer; background:${isD ? "var(--success)" : "transparent"}">&#10003;</button>
+                        <span style="flex:1; cursor:pointer" data-open-cm="${cc.id}:${idx}">${idx + 1}. ${esc(m.label)}</span>
+                        <button class="btn btn-sm btn-ghost" data-vid-cm="${cc.id}:${idx}" title="Watch Kaaji AI Video" style="padding:2px 6px">&#127916;</button>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+                <div class="row-between mt-2">
+                  <button class="btn btn-sm btn-primary" data-open-cc-next="${cc.id}">${pct === 100 ? "Review Modules" : "Continue &rarr;"}</button>
+                  <button class="btn btn-sm" data-cc-cert="${cc.id}">🏆 ${pct === 100 ? "Get Certificate" : "Preview Certificate"}</button>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      ` : ""}
+
+      <!-- ❄️ WINTER SPECIAL ₹1 COURSE BANNER -->
+      ${window.ATLAS_WINTER_COURSE ? (() => {
+        const wc = window.ATLAS_WINTER_COURSE;
+        const unlocked = window.AtlasReceipts?.hasAccess?.(wc.id);
+        return `
+          <div class="card mb-2" style="background:linear-gradient(125deg,#0c4a6e 0%,#1e3a8a 52%,#312e81 100%); border:2px solid ${unlocked ? "#34d399" : "rgba(103,232,249,0.65)"}; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:18px; padding:22px 26px">
+            <div style="flex:1; min-width:250px">
+              <div class="row" style="gap:6px; margin-bottom:6px">
+                <span class="chip accent" style="background:rgba(103,232,249,0.22); color:#e0f2fe">❄️ ONLY FOR WINTER</span>
+                <span class="chip ${unlocked ? "success" : "warn"}">${unlocked ? "✓ UNLOCKED" : "Limited Edition"}</span>
+              </div>
+              <h2 style="margin:2px 0 6px; color:#fff; font-size:24px">${esc(wc.title)} — <span style="color:#fde047">₹${wc.price} Only!</span></h2>
+              <p style="margin:0 0 8px; color:rgba(224,242,254,0.92); font-size:13.5px; max-width:640px">${esc(wc.desc)}</p>
+              <div class="row" style="gap:10px; flex-wrap:wrap">
+                <button class="btn btn-sm btn-light" id="prevWinterBtn">${unlocked ? "🔓 Open All" : "👀 Preview &amp; Free Videos"} (${(wc.modules || []).length} modules)</button>
+                ${unlocked
+                  ? `<button class="btn btn-sm btn-success" id="openMyReceiptsTop">🧾 View E-Receipt</button>`
+                  : `<a href="razorpay.html?type=course&id=${encodeURIComponent(wc.id)}&course=${encodeURIComponent(wc.title)}&amount=1" class="btn btn-sm btn-primary" style="text-decoration:none; background:linear-gradient(135deg,#2563eb,#3395ff)">💳 Pay ₹1 via Razorpay (Auto-Unlock + E-Receipt) &rarr;</a>`}
+              </div>
+            </div>
+            <div style="text-align:center; min-width:130px">
+              <div style="font-size:48px; font-weight:900; color:#fde047; line-height:1">₹1</div>
+              <div style="font-size:11px; color:#bae6fd; font-weight:700; margin-top:4px">${unlocked ? "ACTIVE" : "WINTER OFFER"}</div>
+            </div>
+          </div>
+        `;
+      })() : ""}
+
+      <!-- Quick Bar: My E-Receipts & Free Review -->
+      <div class="card mb-2" style="padding:14px 18px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; border-color:rgba(250,204,21,0.35)">
+        <div>
+          <strong style="font-size:14px">⭐ Free Plan Review &amp; Instant E-Receipts</strong>
+          <div class="muted" style="font-size:12px">Review all subscription tiers free, leave a rating, or download your official Atlas Academy E-Receipts anytime.</div>
+        </div>
+        <div class="row" style="gap:8px; flex-wrap:wrap">
+          <button class="btn btn-sm btn-primary" id="launchFreeReviewBtn">⭐ Launch Free Review</button>
+          <button class="btn btn-sm" id="openMyReceiptsBtn">🧾 My E-Receipts &amp; Plans</button>
+        </div>
+      </div>
+
+      <!-- ₹49 Courses Section -->
+      <div class="row-between mb-1">
+        <h2>💎 Special ₹49 Courses <span class="chip success" style="margin-left:8px">₹49 Only</span></h2>
+        <span class="chip primary">Razorpay + UPI: ${esc(cfg.phonepeNumber)}</span>
+      </div>
+      <div class="grid-4 mb-2">
+        ${window.ATLAS_RUPEE49_COURSES.map(rc => {
+          const unlocked = window.AtlasReceipts?.hasAccess?.(rc.id);
+          const requested = state.paymentRequests.includes(rc.id);
+          return `
+            <div class="card paid-course-card" style="border-color:${unlocked ? "#10b981" : "rgba(168,85,247,0.42)"}">
+              <div class="row-between mb-1">
+                <div class="subject-icon" style="background:${rc.color}26; color:${rc.color}">${rc.icon}</div>
+                <span class="chip ${unlocked ? "success" : "primary"}">${unlocked ? "✓ UNLOCKED" : esc(rc.badge)}</span>
+              </div>
+              <div class="row-between mt-1">
+                <span style="font-size:24px; font-weight:800; color:#fde047">₹${rc.price}</span>
+                <span class="muted" style="font-size:11px">One-time • Auto-Unlock</span>
+              </div>
+              <h3 class="mt-1">${esc(rc.title)}</h3>
+              <div class="muted" style="font-size:11.5px; margin-bottom:6px">${esc(rc.duration)}</div>
+              <p class="muted" style="font-size:12.5px; flex:1">${esc(rc.desc)}</p>
+              <ul style="margin:0 0 10px; padding-left:16px; font-size:11.8px; color:var(--text-muted)">
+                ${rc.highlights.map(h => `<li>${esc(h)}</li>`).join("")}
+              </ul>
+              <button class="btn btn-sm mb-1" data-prev49="${rc.id}" style="width:100%">${unlocked ? "🔓 Open All" : "👀 Preview &amp; Free Videos"} (${(rc.modules || []).length} modules)</button>
+              ${unlocked
+                ? `<span class="btn btn-sm btn-success" style="width:100%; cursor:default">✓ Access Granted</span>`
+                : `<a class="btn btn-sm btn-primary" href="razorpay.html?type=course&id=${encodeURIComponent(rc.id)}&course=${encodeURIComponent(rc.title)}&amount=${encodeURIComponent(rc.price)}" style="width:100%; text-decoration:none; background:linear-gradient(135deg,#2563eb,#6d28d9)">${requested ? "💳 Complete Payment (₹49)" : "💳 Pay ₹49 (Razorpay / UPI)"}</a>`}
+            </div>
+          `;
+        }).join("")}
+      </div>
+
+      <!-- Free Full Courses -->
+      <h2 class="mt-3 mb-1">Free Full Guided Courses (${window.ATLAS_COURSES.length})</h2>
+      <div class="grid-2">
+        ${window.ATLAS_COURSES.map(c => {
+          const doneCount = c.modules.filter(moduleDone).length;
+          const pct = Math.round((doneCount / c.modules.length) * 100);
+          return `
+            <div class="card">
+              <div class="row-between">
+                <div class="row" style="gap:12px; flex-wrap:nowrap">
+                  <div class="subject-icon" style="background:${c.color}26; color:${c.color}; font-size:22px; flex-shrink:0">${c.icon}</div>
+                  <div>
+                    <h3 style="margin:0">${esc(c.title)}</h3>
+                    <div class="muted" style="font-size:12px">${esc(c.level)} &bull; ${esc(c.duration)}</div>
+                  </div>
+                </div>
+                <span class="chip ${pct === 100 ? "success" : "primary"}">${pct === 100 ? "✓ Done" : `${doneCount}/${c.modules.length}`}</span>
+              </div>
+              <p class="muted mt-2" style="font-size:13px">${esc(c.desc)}</p>
+              <div class="progress-bar mb-2"><div class="progress-fill" style="width:${pct}%; background:${c.color}"></div></div>
+              <div style="display:flex; flex-direction:column; gap:5px">
+                ${c.modules.map((m, idx) => `
+                  <button class="lesson-list-item ${moduleDone(m) ? "done" : ""}" data-cm="${c.id}:${idx}" style="padding:7px 10px; font-size:12.5px">
+                    <span class="check">&#10003;</span>
+                    <span style="flex:1">${esc(m.label)}</span>
+                    <span class="chip" style="font-size:10px">${m.type === "lab" ? "Lab" : "Lesson"}</span>
+                  </button>
+                `).join("")}
+              </div>
+              <div class="row-between mt-2">
+                <button class="btn btn-sm btn-primary" data-cstart="${c.id}">${pct === 100 ? "Review Course" : pct > 0 ? "Continue &rarr;" : "Start Free &rarr;"}</button>
+                <button class="btn btn-sm" data-ccert="${c.id}">${pct === 100 ? "🏆 Get Certificate" : "🏆 Preview Certificate"}</button>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+
+      <!-- Olympiad Pack ₹699 Coming Soon -->
+      ${window.ATLAS_OLYMPIAD_PACK ? (() => {
+        const op = window.ATLAS_OLYMPIAD_PACK;
+        const joined = state.waitlist.includes(op.id);
+        return `
+          <div class="olympiad-banner mt-3 mb-2">
+            <div style="flex:1; min-width:260px">
+              <div class="row" style="gap:8px; margin-bottom:8px">
+                <span class="chip warn">🏆 Coming Soon</span>
+                <span class="chip primary">${esc(op.badge)}</span>
+              </div>
+              <h2 style="margin:0 0 6px; font-size:24px; color:#fef08a">${esc(op.title)} — ${esc(op.price)}</h2>
+              <p style="margin:0 0 10px; color:rgba(255,255,255,0.88); max-width:660px">${esc(op.desc)}</p>
+              <div class="row" style="gap:6px; margin-bottom:10px">
+                ${op.exams.map(e => `<span class="chip" style="background:rgba(0,0,0,0.32); color:#fde68a">${esc(e)}</span>`).join("")}
+              </div>
+              <ul style="margin:0; padding-left:18px; font-size:12.5px; color:#e2e8f0">
+                ${op.highlights.map(h => `<li>${esc(h)}</li>`).join("")}
+              </ul>
+            </div>
+            <div style="text-align:center; min-width:190px">
+              <div style="font-size:40px; font-weight:800; color:#fde047">${esc(op.price)}</div>
+              <div class="muted" style="font-size:11.5px; color:#fde68a; margin-bottom:12px">One-Time • Launch Soon</div>
+              <button class="btn ${joined ? "btn-success" : "btn-primary"}" data-waitlist="${op.id}" style="width:100%">
+                ${joined ? "✓ On Olympiad Waitlist" : "🔔 Join Olympiad Waitlist"}
+              </button>
+            </div>
+          </div>
+        `;
+      })() : ""}
+
+      <!-- Subscriptions — AVAILABLE NOW -->
+      <div class="row-between mt-3 mb-1">
+        <h2>⭐ Subscriptions <span class="chip success" style="margin-left:8px">Available Now</span></h2>
+        <span class="muted" style="font-size:12.5px">Instant auto-access after payment + official E-Receipt!</span>
+      </div>
+      <div class="grid-4">
+        ${window.ATLAS_SUBSCRIPTIONS.map(s => {
+          const isUnlocked = window.AtlasReceipts?.hasAccess?.(s.id);
+          const isActivePlan = window.AtlasReceipts?.loadEnt?.().activeSub === s.id;
+          const amt = Number(s.amountINR || 0);
+          return `
+            <div class="card paid-course-card" style="border-color:${isActivePlan ? "#10b981" : (s.highlight ? "#6366f1" : "var(--border)")}">
+              <div class="row-between mb-1">
+                <strong>${esc(s.name)}</strong>
+                <span class="chip success">${isActivePlan ? "✓ Active Plan" : esc(s.status)}</span>
+              </div>
+              <div style="font-size:28px; font-weight:800; color:${s.color}; margin:4px 0">${esc(s.price)}</div>
+              <div class="muted" style="font-size:11.5px; margin-bottom:10px">${esc(s.period)}</div>
+              <ul style="margin:0 0 14px; padding-left:16px; font-size:12.2px; color:var(--text-muted); flex:1">
+                ${s.features.map(f => `<li style="margin-bottom:4px">${esc(f)}</li>`).join("")}
+              </ul>
+              ${amt === 0
+                ? `<span class="btn btn-sm btn-success" style="width:100%; cursor:default">✓ Free &amp; Active</span>`
+                : isActivePlan
+                  ? `<button class="btn btn-sm btn-success" data-open-receipts="1" style="width:100%">🧾 Active — View E-Receipt</button>`
+                  : `<a class="btn btn-sm btn-primary" href="razorpay.html?type=sub&id=${encodeURIComponent(s.id)}&course=${encodeURIComponent(s.name + " Subscription")}&amount=${amt}" style="width:100%; text-decoration:none; background:linear-gradient(135deg,#2563eb,#6366f1)">${isUnlocked ? "✓ Included — Switch" : `💳 Subscribe ${esc(s.price)}`}</a>`
+              }
+            </div>
+          `;
+        }).join("")}
+      </div>
+
+      <!-- Pro Masterclasses (Includes Live Sunday Zoom Cohort!) -->
+      <div class="row-between mt-3 mb-1">
+        <h2>🚀 Pro Masterclasses <span class="chip success" style="margin-left:8px">Live Zoom Cohort Open</span></h2>
+      </div>
+      <div class="grid-3">
+        ${window.ATLAS_PAID_COURSES.map(pc => {
+          const joined = state.waitlist.includes(pc.id);
+          if (pc.isLiveMasterclass) {
+            const sched = getNextSundaySession(pc);
+            const unlocked = window.AtlasReceipts?.hasAccess?.(pc.id);
+            const payUrl = `razorpay.html?type=course&id=${encodeURIComponent(pc.id)}&course=${encodeURIComponent(pc.title)}&amount=${encodeURIComponent(pc.priceINR || 499)}`;
+            return `
+              <div class="card paid-course-card" style="border:2px solid ${sched.isLive ? "#ef4444" : "#6366f1"}; background:linear-gradient(155deg,rgba(99,102,241,0.16),var(--bg-card))">
+                <div class="row-between mb-1">
+                  <div class="subject-icon" style="background:${pc.color}26; color:${pc.color}">${pc.icon}</div>
+                  <span class="chip ${sched.isLive ? "danger" : "success"}">${sched.isLive ? "🔴 LIVE NOW" : (unlocked ? "✓ ENROLLED" : "📅 EVERY SUNDAY")}</span>
+                </div>
+                <div class="row-between mt-1">
+                  <span class="chip primary">${esc(pc.badge)}</span>
+                  <strong class="mono" style="color:#fde047; font-size:18px">${esc(pc.price)}</strong>
+                </div>
+                <h3 class="mt-1">${esc(pc.title)}</h3>
+                <p class="muted" style="font-size:12.4px">${esc(pc.desc)}</p>
+
+                <div class="card mt-1 mb-1" style="padding:10px 12px; background:var(--bg-input); border-color:rgba(56,189,248,0.38); font-size:12px">
+                  <div style="font-weight:800; color:#67e8f9">🗓 ${esc(pc.scheduleLabel)}</div>
+                  <div style="margin-top:3px"><strong>${sched.isLive ? "Current Live Session:" : "Next Class:"}</strong> <span style="color:#fde047; font-weight:800">${sched.dateDMY}</span> (${sched.weekday})</div>
+                  <div class="muted" style="font-size:11px; margin-top:2px">1st Starting: 3/1/2027 • Auto-advances every Sunday</div>
+                  <div style="margin-top:4px; color:#a7f3d0; font-size:11.5px; font-weight:700">🔗 ${esc(pc.linkNote)}</div>
+                  <div class="muted" style="font-size:11px; margin-top:2px">⏳ ${sched.countdownText}</div>
+                </div>
+
+                <div style="display:flex; flex-direction:column; gap:7px; margin-top:auto">
+                  <button class="btn btn-sm" data-open-live-mc="${pc.id}" style="width:100%">📅 Schedule, Zoom Details &amp; Join</button>
+                  ${unlocked
+                    ? `<a href="${esc(pc.zoomUrl)}" target="_blank" rel="noopener" class="btn btn-sm btn-success" style="width:100%; text-decoration:none">🎥 ${sched.isLive ? "Join LIVE Zoom Class Now" : "Open Zoom Class Link"} &rarr;</a>`
+                    : `<a href="${payUrl}" class="btn btn-sm btn-primary" style="width:100%; text-decoration:none; background:linear-gradient(135deg,${sched.isLive ? "#dc2626,#6366f1" : "#2563eb,#6366f1"})">💳 ${sched.isLive ? "Pay ₹499 &amp; Join Mid-Class LIVE" : "Pay ₹499 to Reserve Seat"} &rarr;</a>`}
+                </div>
+              </div>
+            `;
+          }
+          return `
+            <div class="card paid-course-card">
+              <div class="row-between mb-1">
+                <div class="subject-icon" style="background:${pc.color}26; color:${pc.color}">${pc.icon}</div>
+                <span class="chip warn">Coming Soon</span>
+              </div>
+              <div class="row-between mt-1"><span class="chip primary">${esc(pc.badge)}</span><strong class="mono" style="color:#fde047">${esc(pc.price)}</strong></div>
+              <h3 class="mt-1">${esc(pc.title)}</h3>
+              <p class="muted" style="font-size:12.5px; flex:1">${esc(pc.desc)}</p>
+              <button class="btn btn-sm ${joined ? "btn-success" : "btn-primary"}" data-waitlist="${pc.id}" style="width:100%">
+                ${joined ? "✓ Notify Me Saved" : "🔔 Notify Me on Launch"}
+              </button>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+
+    /* Helper: Auto-advancing Sunday Masterclass Scheduler (1st: 3/1/2027, 10:30–13:30) */
+    function fmtDMY(d) {
+      return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+    }
+    function getNextSundaySession(pc) {
+      const now = new Date();
+      const [fy, fm, fd] = (pc.firstDateISO || "2027-01-03").split("-").map(Number);
+      const [sh, sm] = (pc.startTime || "10:30").split(":").map(Number);
+      const [eh, em] = (pc.endTime || "13:30").split(":").map(Number);
+
+      let start = new Date(fy, fm - 1, fd, sh, sm, 0, 0);
+      let end = new Date(fy, fm - 1, fd, eh, em, 0, 0);
+      while (now.getTime() > end.getTime()) {
+        start = new Date(start.getTime() + 7 * 86400000);
+        end = new Date(end.getTime() + 7 * 86400000);
+      }
+      const isLive = now.getTime() >= start.getTime() && now.getTime() <= end.getTime();
+      const upcoming = [];
+      for (let i = 0; i < 4; i++) {
+        const dt = new Date(start.getTime() + i * 7 * 86400000);
+        upcoming.push({ dmy: fmtDMY(dt), full: dt.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" }), active: i === 0 });
+      }
+      let countdownText = "";
+      if (isLive) {
+        const minsLeft = Math.max(1, Math.round((end.getTime() - now.getTime()) / 60000));
+        countdownText = `In progress! Join anytime (${minsLeft} min left today)`;
+      } else {
+        const diff = Math.max(0, start.getTime() - now.getTime());
+        const days = Math.floor(diff / 86400000);
+        const hrs = Math.floor((diff % 86400000) / 3600000);
+        const mins = Math.floor((diff % 3600000) / 60000);
+        countdownText = `Starts in ${days}d ${hrs}h ${mins}m`;
+      }
+      return {
+        isLive,
+        dateDMY: fmtDMY(start),
+        weekday: start.toLocaleDateString(undefined, { weekday: "long" }),
+        countdownText,
+        upcoming
+      };
+    }
+
+    function openLiveMasterclassModal(pc) {
+      const sched = getNextSundaySession(pc);
+      const unlocked = window.AtlasReceipts?.hasAccess?.(pc.id);
+      const payUrl = `razorpay.html?type=course&id=${encodeURIComponent(pc.id)}&course=${encodeURIComponent(pc.title)}&amount=${encodeURIComponent(pc.priceINR || 499)}`;
+      const modalBox = document.getElementById("infoModalBox");
+      if (modalBox) modalBox.style.maxWidth = "700px";
+      openModal(`🚀 ${pc.title} — Live Sunday Cohort`, `
+        <div class="row-between mb-2">
+          <div class="row" style="gap:6px">
+            <span class="chip ${sched.isLive ? "danger" : "success"}">${sched.isLive ? "🔴 LIVE NOW — Mid-Class Join Open!" : "Repeats Every Sunday"}</span>
+            <span class="chip warn">10:30 AM – 13:30 PM</span>
+          </div>
+          <strong style="color:#fde047; font-size:20px">${esc(pc.price)}</strong>
+        </div>
+
+        <div class="card mb-2" style="background:linear-gradient(135deg,rgba(99,102,241,0.18),rgba(6,182,212,0.12)); border-color:rgba(56,189,248,0.45)">
+          <div style="font-size:15px; font-weight:850; margin-bottom:4px">${sched.isLive ? "Live Today:" : "Next Scheduled Sunday:"} <span style="color:#fde047">${sched.dateDMY}</span> (${sched.weekday})</div>
+          <div style="font-size:13px; color:#e2e8f0">⏰ Timing: <strong>10:30 AM to 13:30 PM</strong> • 1st Session Started/Starting: <strong>3/1/2027</strong></div>
+          <div style="font-size:12.5px; color:#67e8f9; margin-top:4px">⏳ ${sched.countdownText}</div>
+          <div style="font-size:12.5px; color:#a7f3d0; margin-top:6px">🔗 <strong>${esc(pc.linkNote)}</strong> — Once a Sunday class ends after 13:30 PM, this page automatically shifts to the next Sunday date!</div>
+        </div>
+
+        <div class="card mb-2" style="background:var(--bg-input); border-color:${unlocked ? "#10b981" : "var(--border-strong)"}">
+          <div class="muted" style="font-size:11px; font-weight:800; letter-spacing:0.08em">ZOOM LIVE CLASSROOM</div>
+          <div class="row-between mt-1">
+            <div>
+              <div class="mono" style="font-size:14px; font-weight:800">Meeting ID: ${esc(pc.meetingId || "882 8911 9638")}</div>
+              <div class="muted" style="font-size:11.5px">Mid-class joining supported — pay anytime to join immediately!</div>
+            </div>
+            ${unlocked
+              ? `<button class="btn btn-sm" id="copyMcZoomBtn">📋 Copy Link</button>`
+              : `<span class="chip warn">🔒 Pay ${esc(pc.price)} to Unlock</span>`}
+          </div>
+          <div class="row mt-2" style="gap:8px; flex-wrap:wrap">
+            ${unlocked
+              ? `<a href="${esc(pc.zoomUrl)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="text-decoration:none; background:linear-gradient(135deg,#059669,#2563eb)">🎥 Join Zoom Class Now &rarr;</a>
+                 <button class="btn btn-sm" id="copyMcZoomBtn2">📋 Copy Zoom Link</button>`
+              : `<a href="${payUrl}" class="btn btn-primary btn-sm" style="text-decoration:none; background:linear-gradient(135deg,#2563eb,#6d28d9)">💳 ${sched.isLive ? "Pay ₹499 &amp; Join Middle of Class" : "Pay ₹499 (Cards / Debit / UPI)"} &rarr;</a>`}
+          </div>
+          ${unlocked
+            ? `<div class="muted" style="font-size:11px; margin-top:6px">Zoom link: <span class="mono" style="word-break:break-all; color:#67e8f9">${esc(pc.zoomUrl)}</span></div>`
+            : `<div class="muted" style="font-size:11.5px; margin-top:6px">🔒 Zoom link unlocks automatically right after payment (or with <strong>Atlas Pro / Family</strong> subscription).</div>`}
+        </div>
+
+        <h4 style="margin:12px 0 8px">Upcoming Sunday Schedule</h4>
+        <div style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px">
+          ${sched.upcoming.map((u, idx) => `
+            <div class="card" style="padding:9px 12px; border-color:${u.active ? "#38bdf8" : "var(--border)"}">
+              <div style="font-weight:800; font-size:13px">${u.dmy} ${u.active ? `<span class="chip primary" style="font-size:9.5px; margin-left:4px">${sched.isLive ? "LIVE" : "NEXT"}</span>` : ""}</div>
+              <div class="muted" style="font-size:11.5px">${u.full} • 10:30–13:30</div>
+            </div>
+          `).join("")}
+        </div>
+      `);
+      document.getElementById("copyMcZoomBtn")?.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(pc.zoomUrl); toast?.("Zoom link copied!", "success"); } catch (_) {}
+      });
+      document.getElementById("copyMcZoomBtn2")?.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(pc.zoomUrl); toast?.("Zoom link copied!", "success"); } catch (_) {}
+      });
+    }
+
+    container.querySelectorAll("[data-open-live-mc]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const pc = window.ATLAS_PAID_COURSES.find(x => x.id === btn.dataset.openLiveMc);
+        if (pc) openLiveMasterclassModal(pc);
+      });
+    });
+
+    /* AI Course Generator & Custom Course Controls */
+    function synthesizeCourse(topicRaw, level, count) {
+      const topic = topicRaw.trim();
+      const low = topic.toLowerCase();
+      const words = low.split(/\s+/).filter(w => w.length >= 3);
+      const matched = [];
+      window.ATLAS_SUBJECTS.forEach(sub => {
+        sub.lessons.forEach(les => {
+          const hay = (les.title + " " + sub.name + " " + les.intro).toLowerCase();
+          if (hay.includes(low) || words.some(w => hay.includes(w))) {
+            matched.push({ les, sub });
+          }
+        });
+      });
+
+      const templates = [
+        { prefix: "Foundations of", note: `Core principles, definitions, and why ${topic} matters in the real world.` },
+        { prefix: "How", suffix: "Works", note: `Break down the inner mechanisms, rules, and building blocks behind ${topic}.` },
+        { prefix: "Key Patterns & Models in", note: `Explore visual frameworks, mental models, and recurring patterns inside ${topic}.` },
+        { prefix: "Hands-On Practice:", note: `Apply ${topic} through guided exercises, examples, and mini-experiments.` },
+        { prefix: "Common Mistakes in", note: `Spot traps beginners hit when learning ${topic} and how to avoid them cleanly.` },
+        { prefix: "Real-World Applications of", note: `See how experts, engineers, and creators use ${topic} every single day.` },
+        { prefix: "Advanced Deep Dive:", note: `Push past basics with challenging problems and edge cases in ${topic}.` },
+        { prefix: "Capstone Project & Review:", note: `Synthesize everything you learned in ${topic}, teach it back, and earn your certificate!` }
+      ];
+
+      const id = `ai-course-${Date.now()}`;
+      const modules = [];
+      for (let i = 0; i < count; i++) {
+        if (i < matched.length) {
+          const { les, sub } = matched[i];
+          modules.push({
+            id: `${id}-m${i}`,
+            label: les.title,
+            summary: les.intro,
+            subjectId: sub.id,
+            lessonId: les.id,
+            linked: true
+          });
+        } else {
+          const tp = templates[i % templates.length];
+          const label = tp.suffix ? `${tp.prefix} ${topic} ${tp.suffix}` : `${tp.prefix} ${topic}`;
+          modules.push({
+            id: `${id}-m${i}`,
+            label,
+            summary: tp.note,
+            linked: false
+          });
+        }
+      }
+
+      return {
+        id,
+        title: `${topic} Mastery Course`,
+        topic,
+        level,
+        createdLabel: new Date().toLocaleDateString(),
+        modules
+      };
+    }
+
+    const genBtn = container.querySelector("#aiGenCourseBtn");
+    const genInp = container.querySelector("#aiCourseTopic");
+    if (genBtn && genInp) {
+      const doGen = () => {
+        const val = genInp.value.trim();
+        if (!val) { toast("Enter a course topic first!", "warn"); return; }
+        const lvl = container.querySelector("#aiCourseLevel").value;
+        const cnt = parseInt(container.querySelector("#aiCourseCount").value, 10) || 6;
+        state.customCourses = state.customCourses || [];
+        const created = synthesizeCourse(val, lvl, cnt);
+        state.customCourses.unshift(created);
+        onSave();
+        toast(`Generated "${created.title}" (${cnt} modules)!`, "success");
+        renderCourses(container, { state, onSave, onNavigate, openModal, toast });
+      };
+      genBtn.addEventListener("click", doGen);
+      genInp.addEventListener("keydown", e => { if (e.key === "Enter") doGen(); });
+    }
+
+    container.querySelectorAll("[data-del-cc]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.customCourses = (state.customCourses || []).filter(c => c.id !== btn.dataset.delCc);
+        onSave();
+        toast("Custom AI course removed.");
+        renderCourses(container, { state, onSave, onNavigate, openModal, toast });
+      });
+    });
+
+    container.querySelectorAll("[data-tog-cm]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.customModuleDone = state.customModuleDone || [];
+        const mid = btn.dataset.togCm;
+        if (state.customModuleDone.includes(mid)) state.customModuleDone = state.customModuleDone.filter(x => x !== mid);
+        else state.customModuleDone.push(mid);
+        onSave();
+        renderCourses(container, { state, onSave, onNavigate, openModal, toast });
+      });
+    });
+
+    function openCustomModule(cc, m) {
+      if (m.linked && m.subjectId && m.lessonId) {
+        onNavigate("library", { subjectId: m.subjectId, lessonId: m.lessonId });
+        return;
+      }
+      openModal(`📘 ${m.label}`, `
+        <div class="chip primary mb-1">${esc(cc.title)} • ${esc(cc.level)}</div>
+        <p style="font-size:14.5px; line-height:1.6; margin-top:8px">${esc(m.summary)}</p>
+        <div class="quiz-explain mt-2">
+          <strong>Kaaji's Study Prompt:</strong> Explain <em>${esc(m.label)}</em> in 3 simple sentences in your Study Notes, then watch the 3D AI video to reinforce it!
+        </div>
+        <div class="row mt-2">
+          <button class="btn btn-primary btn-sm" id="cmWatchBtn">&#127916; Watch Kaaji 3D Video</button>
+          <button class="btn btn-success btn-sm" id="cmDoneBtn">✓ Mark Module Complete</button>
+        </div>
+      `);
+      document.getElementById("cmWatchBtn")?.addEventListener("click", () => {
+        document.getElementById("closeInfoModal")?.click();
+        onNavigate("videos", { videoObj: buildCustomAIVideo(m.label) });
+      });
+      document.getElementById("cmDoneBtn")?.addEventListener("click", () => {
+        state.customModuleDone = state.customModuleDone || [];
+        if (!state.customModuleDone.includes(m.id)) state.customModuleDone.push(m.id);
+        onSave();
+        document.getElementById("closeInfoModal")?.click();
+        toast("Module marked complete!", "success");
+        renderCourses(container, { state, onSave, onNavigate, openModal, toast });
+      });
+    }
+
+    container.querySelectorAll("[data-open-cm]").forEach(el => {
+      el.addEventListener("click", () => {
+        const [cid, idx] = el.dataset.openCm.split(":");
+        const cc = (state.customCourses || []).find(c => c.id === cid);
+        const m = cc?.modules[parseInt(idx, 10)];
+        if (cc && m) openCustomModule(cc, m);
+      });
+    });
+
+    container.querySelectorAll("[data-vid-cm]").forEach(el => {
+      el.addEventListener("click", () => {
+        const [cid, idx] = el.dataset.vidCm.split(":");
+        const cc = (state.customCourses || []).find(c => c.id === cid);
+        const m = cc?.modules[parseInt(idx, 10)];
+        if (m) onNavigate("videos", { videoObj: buildCustomAIVideo(m.label) });
+      });
+    });
+
+    container.querySelectorAll("[data-open-cc-next]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const cc = (state.customCourses || []).find(c => c.id === btn.dataset.openCcNext);
+        if (!cc) return;
+        const doneMap = state.customModuleDone || [];
+        const m = cc.modules.find(x => !doneMap.includes(x.id)) || cc.modules[0];
+        openCustomModule(cc, m);
+      });
+    });
+
+    container.querySelectorAll("[data-cc-cert]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const cc = (state.customCourses || []).find(c => c.id === btn.dataset.ccCert);
+        if (cc && window.AtlasCert) {
+          window.AtlasCert.openBuilder(cc, { state, onSave, openModal, toast });
+        }
+      });
+    });
+
+    function openPaidPreview(rc) {
+      const mods = rc.modules || [];
+      const unlockedAll = !!window.AtlasReceipts?.hasAccess?.(rc.id);
+      const modalBox = document.getElementById("infoModalBox");
+      if (modalBox) modalBox.style.maxWidth = "780px";
+      openModal(`${unlockedAll ? "🔓 Full Access" : "👀 Course Preview"}: ${rc.title} (₹${rc.price})`, `
+        <div class="row-between mb-2">
+          <div>
+            <span class="chip success">${unlockedAll ? "✓ ALL MODULES UNLOCKED" : "2 FREE Preview Modules + Videos"}</span>
+            <span class="chip warn">₹${rc.price} One-Time</span>
+            <p class="muted mt-1" style="font-size:13px; margin-bottom:0">${esc(rc.desc)}</p>
+          </div>
+          ${unlockedAll
+            ? `<button class="btn btn-sm btn-success" id="prevCertBtn">🏆 Open Certificate</button>`
+            : `<a href="razorpay.html?type=course&id=${encodeURIComponent(rc.id)}&course=${encodeURIComponent(rc.title)}&amount=${encodeURIComponent(rc.price)}" class="btn btn-primary btn-sm" style="text-decoration:none; background:linear-gradient(135deg,#1d4ed8,#5f259f)">💳 Pay ₹${rc.price} (Auto-Unlock + E-Receipt) &rarr;</a>`}
+        </div>
+        <div style="display:flex; flex-direction:column; gap:10px">
+          ${mods.map((m, idx) => {
+            const canRead = m.free || unlockedAll;
+            return `
+              <div class="card" style="padding:12px 14px; border-color:${canRead ? "rgba(16,185,129,0.45)" : "var(--border)"}; background:${canRead ? "rgba(16,185,129,0.06)" : "var(--bg-input)"}">
+                <div class="row-between">
+                  <strong style="font-size:14px">${idx + 1}. ${esc(m.title)}</strong>
+                  <span class="chip ${canRead ? "success" : "warn"}">${m.free ? "FREE PREVIEW" : (unlockedAll ? "UNLOCKED" : "🔒 ₹" + rc.price + " Full Pack")}</span>
+                </div>
+                <div class="muted" style="font-size:11.5px; margin:2px 0 6px">${esc(m.duration || "")}</div>
+                <p style="font-size:13px; margin:0 0 6px; opacity:${canRead ? 1 : 0.78}">${esc(m.body || "")}</p>
+                ${canRead && m.formula ? `<div class="formula-box" style="margin:6px 0; font-size:12.5px">${esc(m.formula)}</div>` : ""}
+                ${canRead ? `<button class="btn btn-sm btn-primary mt-1" data-pvid="${encodeURIComponent(m.videoTopic || m.title)}">&#127916; Watch Kaaji 3D Video</button>` : ""}
+              </div>
+            `;
+          }).join("")}
+        </div>
+        <div class="row-between mt-2">
+          <button class="btn btn-sm" id="prevCloseBuy">${unlockedAll ? "🧾 View E-Receipt" : "💜 Open Payment Details"}</button>
+          <a href="razorpay.html?type=course&id=${encodeURIComponent(rc.id)}&course=${encodeURIComponent(rc.title)}&amount=${encodeURIComponent(rc.price)}" class="btn btn-sm btn-primary" style="text-decoration:none">Go to Razorpay / UPI Page &rarr;</a>
+        </div>
+      `);
+      document.querySelectorAll("[data-pvid]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const topic = decodeURIComponent(btn.dataset.pvid);
+          document.getElementById("closeInfoModal")?.click();
+          onNavigate("videos", { videoObj: buildCustomAIVideo(topic) });
+        });
+      });
+      document.getElementById("prevCertBtn")?.addEventListener("click", () => {
+        if (window.AtlasCert) window.AtlasCert.openBuilder(rc, { state, onSave, openModal, toast });
+      });
+      document.getElementById("prevCloseBuy")?.addEventListener("click", () => {
+        if (unlockedAll) window.AtlasReceipts?.openMyReceipts?.(openModal);
+        else openPaymentModal(rc, { state, onSave, openModal, toast, onDone: () => renderCourses(container, { state, onSave, onNavigate, openModal, toast }) });
+      });
+    }
+
+    container.querySelector("#launchFreeReviewBtn")?.addEventListener("click", () => {
+      window.AtlasReceipts?.openFreeReviewModal?.(openModal, toast, state);
+    });
+    container.querySelector("#openMyReceiptsBtn")?.addEventListener("click", () => {
+      window.AtlasReceipts?.openMyReceipts?.(openModal);
+    });
+    container.querySelector("#openMyReceiptsTop")?.addEventListener("click", () => {
+      window.AtlasReceipts?.openMyReceipts?.(openModal);
+    });
+    container.querySelectorAll("[data-open-receipts]").forEach(btn => {
+      btn.addEventListener("click", () => window.AtlasReceipts?.openMyReceipts?.(openModal));
+    });
+
+    container.querySelector("#prevWinterBtn")?.addEventListener("click", () => {
+      if (window.ATLAS_WINTER_COURSE) openPaidPreview(window.ATLAS_WINTER_COURSE);
+    });
+
+    container.querySelectorAll("[data-prev49]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const rc = window.ATLAS_RUPEE49_COURSES.find(x => x.id === btn.dataset.prev49);
+        if (rc) openPaidPreview(rc);
+      });
+    });
+
+    container.querySelectorAll("[data-buy49]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const rc = window.ATLAS_RUPEE49_COURSES.find(x => x.id === btn.dataset.buy49);
+        if (rc) openPaymentModal(rc, { state, onSave, openModal, toast, onDone: () => renderCourses(container, { state, onSave, onNavigate, openModal, toast }) });
+      });
+    });
+
+    container.querySelectorAll("[data-cm]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const [cid, idxStr] = btn.dataset.cm.split(":");
+        const c = window.ATLAS_COURSES.find(x => x.id === cid);
+        const m = c?.modules[parseInt(idxStr, 10)];
+        if (!m) return;
+        if (m.type === "lab") onNavigate("labs", { labId: m.labId });
+        else onNavigate("library", { subjectId: m.subjectId, lessonId: m.lessonId });
+      });
+    });
+
+    container.querySelectorAll("[data-cstart]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const c = window.ATLAS_COURSES.find(x => x.id === btn.dataset.cstart);
+        const m = c?.modules.find(x => !moduleDone(x)) || c?.modules[0];
+        if (!m) return;
+        if (m.type === "lab") onNavigate("labs", { labId: m.labId });
+        else onNavigate("library", { subjectId: m.subjectId, lessonId: m.lessonId });
+      });
+    });
+
+    container.querySelectorAll("[data-ccert]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const c = window.ATLAS_COURSES.find(x => x.id === btn.dataset.ccert);
+        if (!c) return;
+        if (window.AtlasCert) {
+          window.AtlasCert.openBuilder(c, { state, onSave, openModal, toast });
+        }
+      });
+    });
+
+    container.querySelectorAll("[data-waitlist]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.waitlist;
+        if (!state.waitlist.includes(id)) {
+          state.waitlist.push(id);
+          toast("Added to waitlist!", "success");
+        } else {
+          state.waitlist = state.waitlist.filter(x => x !== id);
+          toast("Removed from waitlist.");
+        }
+        onSave();
+        renderCourses(container, { state, onSave, onNavigate, openModal, toast });
+      });
+    });
+  }
+
+  /* -------------------------------------------------------------------
+     VIEW: GMAIL CONTACT BOX (worldofmanvik.management@gmail.com)
+     ------------------------------------------------------------------- */
+  function renderContact(container, { toast }) {
+    stopVideo();
+    const cfg = window.ATLAS_CONFIG;
+    container.innerHTML = `
+      <div class="view-header">
+        <div>
+          <h1 class="view-title">📧 Gmail Box &amp; Support</h1>
+          <p class="view-sub">Send course questions, ₹49 payment confirmations, or ideas directly to <strong>${esc(cfg.contactEmail)}</strong>.</p>
+        </div>
+        <div class="kaaji-chip">
+          <img src="assets/kaaji-teacher.jpg" alt="Kaaji" />
+          <span>Kaaji replies fast!</span>
+        </div>
+      </div>
+
+      <div class="grid-2" style="align-items:start">
+        <div class="card">
+          <h3>Write a Message to Gmail</h3>
+          <div class="control-row mt-2">
+            <label>Your Name</label>
+            <input type="text" id="gmName" placeholder="e.g. Aarav" />
+          </div>
+          <div class="control-row mt-2">
+            <label>Topic</label>
+            <select id="gmTopic">
+              <option>₹49 Course Payment Confirmation</option>
+              <option>General Question / Help</option>
+              <option>Request a New Lesson or Topic</option>
+              <option>Atlas Pro / Subscription Inquiry</option>
+              <option>Feedback &amp; Bug Report</option>
+            </select>
+          </div>
+          <div class="control-row mt-2">
+            <label>Message</label>
+            <textarea id="gmMsg" placeholder="Hi! I just paid ₹49 via PhonePe (7005695397) for..."></textarea>
+          </div>
+          <div class="row mt-2">
+            <button class="btn btn-primary" id="gmSendWeb" style="flex:1">📧 Send via Gmail</button>
+            <button class="btn" id="gmSendMailto">Open Mail App</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Direct Details</h3>
+          <div class="card mt-2" style="background:var(--bg-input)">
+            <div class="muted" style="font-size:11px; text-transform:uppercase; letter-spacing:0.08em">Official Gmail</div>
+            <div class="mono" style="font-weight:700; font-size:14px; word-break:break-all; margin:4px 0">${esc(cfg.contactEmail)}</div>
+            <button class="btn btn-sm mt-1" id="gmCopyEmail">Copy Gmail Address</button>
+          </div>
+          <div class="card mt-2" style="background:var(--bg-input); border-color:rgba(168,85,247,0.4)">
+            <div class="muted" style="font-size:11px; text-transform:uppercase; letter-spacing:0.08em">PhonePe / UPI (₹49 Courses)</div>
+            <div class="mono" style="font-weight:800; font-size:20px; color:#e9d5ff; margin:4px 0 2px">${esc(cfg.phonepeNumber)}</div>
+            <div class="muted" style="font-size:12px; margin-bottom:6px">UPI ID: <span class="mono" style="color:#67e8f9; font-weight:700">${esc(cfg.upiId)}</span></div>
+            <div class="row mt-1">
+              <button class="btn btn-sm" id="gmCopyPhone">Copy Number</button>
+              <a class="btn btn-sm btn-primary" style="text-decoration:none; background:linear-gradient(135deg,#2563eb,#3395ff)" href="razorpay.html?course=Atlas%20Academy%20Starter%20Course&amount=49">💳 Razorpay Checkout &rarr;</a>
+            </div>
+          </div>
+          <div class="row mt-2" style="gap:12px; align-items:center">
+            <img src="assets/kaaji-space.jpg" alt="Kaaji" style="width:92px; height:64px; object-fit:cover; border-radius:10px; border:1px solid var(--border)" />
+            <div class="muted" style="font-size:12.5px">Have a topic you want Kaaji to teach next? Send it over — every message goes straight to your Gmail box!</div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const buildMsg = () => {
+      const name = container.querySelector("#gmName").value.trim() || "Student";
+      const topic = container.querySelector("#gmTopic").value;
+      const msg = container.querySelector("#gmMsg").value.trim() || "(Write your message here)";
+      return {
+        su: encodeURIComponent(`[Atlas Academy] ${topic} — ${name}`),
+        body: encodeURIComponent(`From: ${name}\nTopic: ${topic}\n\n${msg}\n\n— Sent from Atlas Academy`)
+      };
+    };
+
+    container.querySelector("#gmSendWeb").addEventListener("click", () => {
+      const { su, body } = buildMsg();
+      window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(cfg.contactEmail)}&su=${su}&body=${body}`, "_blank", "noopener");
+      toast("Opening Gmail compose window!", "success");
+    });
+    container.querySelector("#gmSendMailto").addEventListener("click", () => {
+      const { su, body } = buildMsg();
+      window.location.href = `mailto:${cfg.contactEmail}?subject=${su}&body=${body}`;
+    });
+    container.querySelector("#gmCopyEmail").addEventListener("click", () => {
+      navigator.clipboard?.writeText(cfg.contactEmail).catch(() => {});
+      toast("Gmail copied!", "success");
+    });
+    container.querySelector("#gmCopyPhone").addEventListener("click", () => {
+      navigator.clipboard?.writeText(cfg.phonepeNumber).catch(() => {});
+      toast("PhonePe number copied!", "success");
+    });
+  }
+
+  return { renderVideos, renderCourses, renderContact, stopVideo, buildVideoFromLesson };
+})();

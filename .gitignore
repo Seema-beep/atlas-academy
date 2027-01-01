@@ -1,0 +1,5 @@
+.netlify
+atlas-academy-web.zip
+data/progress.json
+__pycache__/
+*.pyc

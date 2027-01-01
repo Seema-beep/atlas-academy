@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RuPay &amp; UPI Payment — Atlas Academy</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <style>
+    :root {
+      --bg: #070b18;
+      --card: #121a30;
+      --input: #0b1122;
+      --border: rgba(148, 163, 184, 0.2);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --phonepe: #5f259f;
+      --rupay: #1e40af;
+      --cyan: #22d3ee;
+      --gold: #fde047;
+      --success: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+      background: radial-gradient(circle at top right, #1e1b4b, #070b18 55%);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 560px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .head img {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2.5px solid var(--cyan);
+    }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+    .pill.rupay { background: #1d4ed8; color: #fff; }
+    .pill.upi { background: #0f766e; color: #fff; }
+    .pill.phonepe { background: #5f259f; color: #fff; }
+    .amount-box {
+      background: var(--input);
+      border: 1px solid rgba(253, 224, 71, 0.35);
+      border-radius: 16px;
+      padding: 16px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .amount-val { font-size: 36px; font-weight: 850; color: var(--gold); line-height: 1; }
+    .detail-box {
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+    }
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    }
+    .detail-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .mono { font-family: Consolas, ui-monospace, monospace; }
+    .copy-btn {
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { border-color: var(--cyan); }
+    .qr-card {
+      text-align: center;
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 14px;
+      width: fit-content;
+      margin: 0 auto 16px;
+      color: #0f172a;
+    }
+    .qr-card img { display: block; width: 190px; height: 190px; margin: 0 auto; }
+    .qr-cap { font-size: 11px; font-weight: 700; margin-top: 6px; color: #334155; }
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--input);
+      color: #fff;
+      font-weight: 750;
+      font-size: 13.5px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.12s, filter 0.12s;
+    }
+    .btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
+    .btn.phonepe { background: linear-gradient(135deg, #5f259f, #7c3aed); border-color: rgba(167, 139, 250, 0.5); }
+    .btn.upi { background: linear-gradient(135deg, #1d4ed8, #0284c7); border-color: rgba(56, 189, 248, 0.5); }
+    .btn.gmail { background: linear-gradient(135deg, #059669, #10b981); border-color: transparent; width: 100%; }
+    .note {
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--muted);
+      background: rgba(30, 64, 175, 0.15);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      border-radius: 12px;
+      padding: 11px 14px;
+      margin: 14px 0;
+    }
+    .utr-box { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 10px; }
+    .utr-box input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--input);
+      color: var(--text);
+      font-size: 13.5px;
+      outline: none;
+    }
+    .utr-box input:focus { border-color: var(--cyan); }
+    .foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 14px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .foot a { color: var(--cyan); text-decoration: none; font-weight: 700; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #10b981;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 99px;
+      font-weight: 700;
+      font-size: 13px;
+      display: none;
+    }
+    @media (max-width: 480px) { .btn-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <img src="assets/kaaji-teacher.jpg" alt="Kaaji" />
+      <div>
+        <div style="font-size:11px; text-transform:uppercase; letter-spacing:0.12em; color:var(--cyan); font-weight:800">Atlas Academy Checkout</div>
+        <h1 style="margin:2px 0 0; font-size:22px">RuPay &amp; UPI Payment Page</h1>
+      </div>
+    </div>
+
+    <div class="badge-row">
+      <span class="pill rupay">RuPay on UPI</span>
+      <span class="pill upi">BHIM UPI</span>
+      <span class="pill phonepe">PhonePe</span>
+    </div>
+
+    <div class="amount-box">
+      <div>
+        <div style="font-size:11.5px; color:var(--muted); font-weight:700">SELECTED COURSE</div>
+        <div style="font-size:16px; font-weight:750; margin-top:2px" id="courseTitle">Atlas Academy Course</div>
+      </div>
+      <div class="amount-val" id="amountLabel">₹49</div>
+    </div>
+
+    <div class="detail-box">
+      <div class="detail-row">
+        <div>
+          <div style="font-size:11px; color:var(--muted)">Payee Mobile / PhonePe Number</div>
+          <div class="mono" style="font-size:19px; font-weight:800; color:#e9d5ff">7005695397</div>
+        </div>
+        <button class="copy-btn" data-copy="7005695397">Copy No.</button>
+      </div>
+      <div class="detail-row">
+        <div>
+          <div style="font-size:11px; color:var(--muted)">Official UPI ID (PhonePe / RuPay)</div>
+          <div class="mono" style="font-size:16px; font-weight:800; color:var(--cyan)">7005695397@axl</div>
+        </div>
+        <button class="copy-btn" data-copy="7005695397@axl">Copy UPI ID</button>
+      </div>
+    </div>
+
+    <div class="qr-card" id="qrCard">
+      <img id="qrImg" alt="Scan UPI QR to pay 7005695397@axl" />
+      <div class="qr-cap">Scan with PhonePe, Google Pay, Paytm or any RuPay UPI app</div>
+    </div>
+
+    <div class="btn-grid">
+      <a id="payPhonePe" class="btn phonepe">💜 Pay on PhonePe</a>
+      <a id="payAnyUPI" class="btn upi">💳 Pay via Any UPI / RuPay</a>
+      <a id="payGPay" class="btn">Pay on Google Pay</a>
+      <a id="payPaytm" class="btn">Pay on Paytm</a>
+    </div>
+
+    <div class="note">
+      <strong>Using a RuPay Card?</strong> Open PhonePe, Google Pay, Paytm, or BHIM with your <strong>RuPay Credit/Debit Card linked to UPI</strong>, and pay <strong>7005695397@axl</strong> directly (0% redirect fee). <em>Note: Direct card-number checkout requires a registered merchant gateway such as Razorpay or PhonePe PG, so card numbers are never collected on this page.</em>
+    </div>
+
+    <div class="utr-box">
+      <input type="text" id="payerName" placeholder="Your Name (optional — included in Gmail confirmation)" />
+      <input type="text" id="utrInput" placeholder="Enter UTR / Transaction ID after paying (optional)" />
+      <a id="gmailConfirmBtn" class="btn gmail" target="_blank" rel="noopener">📧 Send Payment Confirmation to Gmail</a>
+    </div>
+
+    <div class="foot">
+      <a href="index.html">&larr; Back to Atlas Academy</a>
+      <span>worldofmanvik.management@gmail.com</span>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Copied!</div>
+
+  <script>
+    const UPI_ID = "7005695397@axl";
+    const PHONE = "7005695397";
+    const EMAIL = "worldofmanvik.management@gmail.com";
+    const params = new URLSearchParams(location.search);
+    const course = params.get("course") || "Atlas Academy Starter Course";
+    const amountRaw = parseFloat(params.get("amount") || "49");
+    const amount = Number.isFinite(amountRaw) && amountRaw > 0 ? String(amountRaw) : "49";
+
+    document.getElementById("courseTitle").textContent = course;
+    document.getElementById("amountLabel").textContent = "₹" + amount;
+
+    const note = `Atlas Academy - ${course} (Rs ${amount})`;
+    const qs = `pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent("Atlas Academy")}&am=${encodeURIComponent(amount)}&cu=INR&tn=${encodeURIComponent(note)}`;
+    const upiUri = `upi://pay?${qs}`;
+
+    document.getElementById("payAnyUPI").href = upiUri;
+    document.getElementById("payPhonePe").href = `phonepe://pay?${qs}`;
+    document.getElementById("payGPay").href = `tez://upi/pay?${qs}`;
+    document.getElementById("payPaytm").href = `paytmmp://pay?${qs}`;
+
+    // Dynamic scannable UPI QR (gracefully hides if offline)
+    const qrImg = document.getElementById("qrImg");
+    qrImg.onerror = () => { document.getElementById("qrCard").style.display = "none"; };
+    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=${encodeURIComponent(upiUri)}`;
+
+    const toastEl = document.getElementById("toast");
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.style.display = "block";
+      setTimeout(() => { toastEl.style.display = "none"; }, 2200);
+    }
+
+    document.querySelectorAll("[data-copy]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        navigator.clipboard?.writeText(btn.dataset.copy).catch(() => {});
+        showToast("Copied: " + btn.dataset.copy);
+      });
+    });
+
+    function updateGmailLink() {
+      const name = (document.getElementById("payerName").value || "Student").trim();
+      const utr = (document.getElementById("utrInput").value || "(paste UTR / Ref ID)").trim();
+      const su = encodeURIComponent(`₹${amount} RuPay/UPI Payment — ${course}`);
+      const body = encodeURIComponent(
+        `Hi Atlas Academy Team,\n\nI paid ₹${amount} via RuPay/UPI to ${UPI_ID} (${PHONE}) for:\nCourse: ${course}\nName: ${name}\nUTR / Transaction ID: ${utr}\n\nPlease verify and unlock my course access.\n\nThank you!`
+      );
+      document.getElementById("gmailConfirmBtn").href = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(EMAIL)}&su=${su}&body=${body}`;
+    }
+
+    document.getElementById("payerName").addEventListener("input", updateGmailLink);
+    document.getElementById("utrInput").addEventListener("input", updateGmailLink);
+    updateGmailLink();
+  </script>
+</body>
+</html>

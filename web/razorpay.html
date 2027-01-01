@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Razorpay Checkout — Atlas Academy</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <!-- Official Razorpay Checkout SDK (used when your real RAZORPAY_KEY_ID is configured) -->
+  <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+  <style>
+    :root {
+      --bg: #070c1b;
+      --card: #121a30;
+      --input: #0a1122;
+      --border: rgba(148, 163, 184, 0.2);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --rzp: #3395ff;
+      --rzp-dark: #0b2545;
+      --phonepe: #5f259f;
+      --gold: #fde047;
+      --success: #10b981;
+      --cyan: #22d3ee;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+      background: radial-gradient(circle at top left, #0c2c59, #070c1b 55%);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 610px;
+      background: var(--card);
+      border: 1px solid rgba(51, 149, 255, 0.35);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 26px 64px rgba(0, 0, 0, 0.5);
+    }
+    .rzp-head {
+      background: linear-gradient(125deg, #0b2545, #1d4ed8);
+      padding: 20px 26px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand img { width: 50px; height: 50px; border-radius: 12px; object-fit: cover; border: 2px solid #fff; }
+    .amt-pill { text-align: right; }
+    .amt-pill .lbl { font-size: 10.5px; letter-spacing: 0.1em; opacity: 0.8; font-weight: 700; }
+    .amt-pill .val { font-size: 32px; font-weight: 900; color: var(--gold); line-height: 1.05; }
+    .body { padding: 22px 26px 26px; }
+    .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+    .tab {
+      padding: 11px 8px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--input);
+      color: var(--muted);
+      font-weight: 750;
+      font-size: 13px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s;
+    }
+    .tab.active {
+      background: rgba(51, 149, 255, 0.18);
+      border-color: var(--rzp);
+      color: #fff;
+    }
+    .panel {
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+    .chip {
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 750;
+      background: rgba(148, 163, 184, 0.14);
+      color: #e2e8f0;
+      border: 1px solid var(--border);
+    }
+    .chip.blue { background: rgba(51, 149, 255, 0.2); border-color: rgba(51, 149, 255, 0.45); color: #93c5fd; }
+    .chip.green { background: rgba(16, 185, 129, 0.2); border-color: rgba(16, 185, 129, 0.45); color: #6ee7b7; }
+    .mono { font-family: Consolas, ui-monospace, monospace; }
+    .btn {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: none;
+      font-size: 14.5px;
+      font-weight: 800;
+      cursor: pointer;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: #fff;
+      transition: filter 0.14s, transform 0.12s;
+    }
+    .btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn-rzp { background: linear-gradient(135deg, #2563eb, #3395ff); }
+    .btn-upi { background: linear-gradient(135deg, #5f259f, #7c3aed); margin-top: 8px; }
+    .btn-gmail { background: linear-gradient(135deg, #059669, #10b981); margin-top: 8px; }
+    .btn-sec { background: var(--card); border: 1px solid var(--border); color: var(--text); font-size: 12.5px; padding: 9px 12px; }
+    .qr-wrap { text-align: center; background: #fff; padding: 12px; border-radius: 12px; width: fit-content; margin: 12px auto 0; color: #0f172a; }
+    .qr-wrap img { width: 170px; height: 170px; display: block; margin: 0 auto; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .notice {
+      font-size: 12px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      background: rgba(51, 149, 255, 0.12);
+      border-left: 3px solid var(--rzp);
+      padding: 10px 12px;
+      border-radius: 0 10px 10px 0;
+      margin: 12px 0;
+    }
+    input[type="text"], input[type="email"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 13.5px;
+      margin-bottom: 8px;
+      outline: none;
+    }
+    input:focus { border-color: var(--rzp); }
+    .foot { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); margin-top: 14px; }
+    .foot a { color: var(--cyan); text-decoration: none; font-weight: 700; }
+    .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--success); color: #fff; padding: 10px 18px; border-radius: 99px; font-weight: 700; display: none; }
+    @media (max-width: 500px) { .tabs { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="rzp-head">
+      <div class="brand">
+        <img src="assets/kaaji-teacher.jpg" alt="Atlas Academy" />
+        <div>
+          <div style="font-size:11px; letter-spacing:0.12em; opacity:0.85; font-weight:800">RAZORPAY SECURED CHECKOUT</div>
+          <div style="font-size:18px; font-weight:800" id="rzpCourse">Atlas Academy Course</div>
+        </div>
+      </div>
+      <div class="amt-pill">
+        <div class="lbl">PAYABLE</div>
+        <div class="val" id="rzpAmount">₹49</div>
+      </div>
+    </div>
+
+    <div class="body">
+      <div class="tabs">
+        <button class="tab active" data-mt="upi">📱 UPI (All Apps)</button>
+        <button class="tab" data-mt="cards">💳 Cards (All Types)</button>
+        <button class="tab" data-mt="debit">🏦 Debit Card</button>
+      </div>
+
+      <!-- TAB: UPI (ALL TYPES) -->
+      <div class="panel" id="panel-upi">
+        <div class="row">
+          <div>
+            <div style="font-size:11px; color:var(--muted)">OFFICIAL UPI ID (ALL UPI APPS)</div>
+            <div class="mono" style="font-size:18px; font-weight:800; color:var(--cyan)">7005695397@axl</div>
+            <div class="mono" style="font-size:13px; color:#e9d5ff">Mobile: 7005695397</div>
+          </div>
+          <button class="btn btn-sec" style="width:auto" data-copy="7005695397@axl">Copy UPI ID</button>
+        </div>
+        <div class="badges">
+          <span class="chip green">PhonePe</span>
+          <span class="chip green">Google Pay</span>
+          <span class="chip green">Paytm</span>
+          <span class="chip green">BHIM</span>
+          <span class="chip green">Amazon Pay</span>
+          <span class="chip blue">RuPay on UPI</span>
+        </div>
+        <div class="qr-wrap" id="qrWrap">
+          <img id="qrImg" alt="UPI QR for 7005695397@axl" />
+          <div style="font-size:11px; font-weight:700; margin-top:5px">Scan with any UPI app</div>
+        </div>
+        <a id="upiAppBtn" class="btn btn-upi">💜 Pay Instantly via Any UPI App</a>
+        <div class="row" style="margin-top:8px">
+          <a id="phonepeBtn" class="btn btn-sec" style="flex:1">PhonePe</a>
+          <a id="gpayBtn" class="btn btn-sec" style="flex:1">Google Pay</a>
+          <a id="paytmBtn" class="btn btn-sec" style="flex:1">Paytm</a>
+        </div>
+      </div>
+
+      <!-- TAB: CARDS (ALL TYPES) -->
+      <div class="panel" id="panel-cards" style="display:none">
+        <strong style="font-size:15px">Credit &amp; Prepaid Cards (All Networks)</strong>
+        <div class="badges">
+          <span class="chip blue">Visa</span>
+          <span class="chip blue">Mastercard</span>
+          <span class="chip blue">RuPay</span>
+          <span class="chip blue">American Express</span>
+          <span class="chip blue">Diners Club</span>
+        </div>
+        <p style="font-size:12.8px; color:var(--muted); margin:8px 0">
+          For your safety, card numbers and CVVs are processed <strong>only inside the official Razorpay Checkout popup</strong> — never typed directly into this static webpage.
+        </p>
+        <button class="btn btn-rzp" id="launchRzpCards">🔒 Pay via Razorpay Checkout (All Cards)</button>
+        <div class="notice">
+          <strong>Live Right Now:</strong> Have a <strong>RuPay Credit Card</strong>? Link it inside PhonePe/GPay/BHIM and pay <strong>7005695397@axl</strong> on the <em>UPI tab</em> with zero setup!
+        </div>
+      </div>
+
+      <!-- TAB: DEBIT CARD -->
+      <div class="panel" id="panel-debit" style="display:none">
+        <strong style="font-size:15px">Debit Cards (All Indian &amp; Global Banks)</strong>
+        <div class="badges">
+          <span class="chip blue">RuPay Debit</span>
+          <span class="chip blue">Visa Debit</span>
+          <span class="chip blue">Mastercard Debit</span>
+          <span class="chip blue">Maestro</span>
+        </div>
+        <p style="font-size:12.8px; color:var(--muted); margin:8px 0">
+          Debit card transactions require official Razorpay OTP/3DS verification inside Razorpay's hosted checkout window so your bank details stay 100% protected.
+        </p>
+        <button class="btn btn-rzp" id="launchRzpDebit">🏦 Pay via Razorpay Checkout (Debit Card)</button>
+      </div>
+
+      <!-- Razorpay Setup Status Notice (shown until real key is added) -->
+      <div class="notice" id="rzpStatus"></div>
+
+      <!-- Customer Info & Instant E-Receipt / Access Grant -->
+      <div style="margin-top:12px">
+        <input type="text" id="custName" placeholder="Your Full Name (for E-Receipt & access)" />
+        <input type="email" id="custEmail" placeholder="Your Email (to receive E-Receipt copy)" />
+        <input type="text" id="custRef" placeholder="12-digit UTR / Razorpay Payment ID after paying" />
+        <button type="button" class="btn btn-rzp" id="claimUpiBtn" style="background:linear-gradient(135deg,#059669,#10b981); margin-bottom:8px">✅ I Paid via UPI — Generate E-Receipt &amp; Request Access</button>
+        <a id="gmailBtn" class="btn btn-gmail" target="_blank" rel="noopener">📧 Send E-Receipt / Confirm via Gmail</a>
+      </div>
+
+      <!-- Instant Access Granted & E-Receipt Card (shown after verified Razorpay payment or UTR claim) -->
+      <div class="panel" id="successCard" style="display:none; border-color:#10b981; background:rgba(16,185,129,0.12); margin-top:14px">
+        <strong style="font-size:16px; color:#34d399" id="sucTitle">🎉 Payment Verified — Access Granted Automatically!</strong>
+        <div id="sucMeta" style="font-size:12.5px; color:#e2e8f0; margin:6px 0 10px"></div>
+        <div class="row" style="gap:8px">
+          <button type="button" class="btn btn-sec" id="dlRecBtn" style="flex:1; background:#065f46; border-color:#10b981">⬇ Download E-Receipt (PNG)</button>
+          <a href="index.html" class="btn btn-rzp" style="flex:1; padding:10px 12px; font-size:13px">🚀 Open Unlocked Atlas Academy</a>
+        </div>
+      </div>
+
+      <div class="foot">
+        <a href="index.html">&larr; Back to Atlas Academy</a>
+        <a href="pay.html">RuPay Direct Page</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Copied!</div>
+
+  <script src="receipts.js?v=26"></script>
+  <script>
+    // =========================================================================
+    // TO ENABLE LIVE CARD / DEBIT CARD CHECKOUT:
+    // Paste your public Razorpay Key ID (rzp_live_... or rzp_test_...) OR your
+    // hosted Razorpay Payment Link (https://rzp.io/l/...) below:
+    // =========================================================================
+    const RAZORPAY_KEY_ID = "";
+    const RAZORPAY_PAYMENT_LINK = "";
+    const UPI_ID = "7005695397@axl";
+    const PHONE = "7005695397";
+    const EMAIL = "worldofmanvik.management@gmail.com";
+
+    const params = new URLSearchParams(location.search);
+    const course = params.get("course") || "Atlas Academy Course";
+    const itemId = params.get("id") || course.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const itemType = params.get("type") === "sub" ? "sub" : "course";
+    const amtRaw = parseFloat(params.get("amount") || "49");
+    const amount = Number.isFinite(amtRaw) && amtRaw > 0 ? amtRaw : 49;
+    let lastReceipt = null;
+
+    document.getElementById("rzpCourse").textContent = course;
+    document.getElementById("rzpAmount").textContent = "₹" + amount;
+
+    const qs = `pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent("Atlas Academy")}&am=${encodeURIComponent(amount)}&cu=INR&tn=${encodeURIComponent("Atlas Academy - " + course)}`;
+    const upiUri = `upi://pay?${qs}`;
+    document.getElementById("upiAppBtn").href = upiUri;
+    document.getElementById("phonepeBtn").href = `phonepe://pay?${qs}`;
+    document.getElementById("gpayBtn").href = `tez://upi/pay?${qs}`;
+    document.getElementById("paytmBtn").href = `paytmmp://pay?${qs}`;
+
+    const qrImg = document.getElementById("qrImg");
+    qrImg.onerror = () => { document.getElementById("qrWrap").style.display = "none"; };
+    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=6&data=${encodeURIComponent(upiUri)}`;
+
+    const toastEl = document.getElementById("toast");
+    const showToast = (msg) => { toastEl.textContent = msg; toastEl.style.display = "block"; setTimeout(() => toastEl.style.display = "none", 2300); };
+
+    document.querySelectorAll("[data-copy]").forEach(btn => btn.addEventListener("click", () => {
+      navigator.clipboard?.writeText(btn.dataset.copy).catch(() => {});
+      showToast("Copied: " + btn.dataset.copy);
+    }));
+
+    // Tab switching
+    document.querySelectorAll(".tab").forEach(tab => tab.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      tab.classList.add("active");
+      const m = tab.dataset.mt;
+      document.getElementById("panel-upi").style.display = m === "upi" ? "block" : "none";
+      document.getElementById("panel-cards").style.display = m === "cards" ? "block" : "none";
+      document.getElementById("panel-debit").style.display = m === "debit" ? "block" : "none";
+    }));
+
+    // Status message (auto-detects live Netlify server-side auto-verify backend!)
+    const st = document.getElementById("rzpStatus");
+    if (RAZORPAY_KEY_ID || RAZORPAY_PAYMENT_LINK) {
+      st.innerHTML = "✅ <strong>Razorpay Live Checkout Enabled</strong> — Cards, Debit Cards, and UPI are all active!";
+    } else {
+      st.innerHTML = "ℹ️ <strong>Auto-Verify Ready:</strong> UPI (<strong>7005695397@axl</strong>) works live right now (manual UTR verify). To turn on <strong>100% automatic payment detection</strong> for Cards, Debit Cards &amp; UPI, deploy via Git/CLI and set <code>RAZORPAY_KEY_ID</code> + <code>RAZORPAY_KEY_SECRET</code> in Netlify Environment Variables — our server functions (<code>create-order</code>, <code>verify-payment</code>, <code>razorpay-webhook</code>) activate automatically!";
+    }
+
+    async function launchRazorpay(preferredMethod) {
+      if (RAZORPAY_PAYMENT_LINK) {
+        window.open(RAZORPAY_PAYMENT_LINK, "_blank", "noopener");
+        return;
+      }
+
+      // Path 1: Preferred — Server-verified Razorpay Order (automatic real payment detection!)
+      try {
+        const orderRes = await fetch("/.netlify/functions/create-order", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            itemId,
+            course,
+            customerName: document.getElementById("custName").value.trim(),
+            customerEmail: document.getElementById("custEmail").value.trim()
+          })
+        });
+        if (orderRes.ok && typeof window.Razorpay === "function") {
+          const ord = await orderRes.json();
+          const rzp = new window.Razorpay({
+            key: ord.keyId,
+            order_id: ord.orderId,
+            amount: ord.amount,
+            currency: ord.currency || "INR",
+            name: "Atlas Academy",
+            description: course,
+            prefill: {
+              name: document.getElementById("custName").value.trim(),
+              email: document.getElementById("custEmail").value.trim()
+            },
+            theme: { color: "#2563eb" },
+            method: { upi: true, card: true, netbanking: true, wallet: true },
+            config: preferredMethod === "debit" ? { display: { blocks: { debit: { name: "Debit Card", instruments: [{ method: "card" }] } } } } : undefined,
+            handler: async function (resp) {
+              // Cryptographically verify payment signature on the server before auto-granting!
+              const vRes = await fetch("/.netlify/functions/verify-payment", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  razorpay_order_id: resp.razorpay_order_id,
+                  razorpay_payment_id: resp.razorpay_payment_id,
+                  razorpay_signature: resp.razorpay_signature,
+                  itemId,
+                  itemTitle: course,
+                  itemType,
+                  amountINR: amount
+                })
+              });
+              const vData = await vRes.json();
+              if (!vRes.ok || !vData.verified) {
+                showToast("Payment verification failed — please contact support.");
+                return;
+              }
+              document.getElementById("custRef").value = vData.paymentId;
+              const rec = finishGrantAndReceipt(vData.paymentId, "Razorpay (Server-Verified)", "VERIFIED & GRANTED");
+              showToast("Payment auto-verified! Access granted — Receipt " + rec.receiptNo);
+            }
+          });
+          rzp.open();
+          return;
+        }
+      } catch (_) {
+        // Not running on Netlify Functions (e.g. local/drop-only) — fall back below
+      }
+
+      // Path 2: Client-only fallback if RAZORPAY_KEY_ID is pasted directly above
+      if (!RAZORPAY_KEY_ID || typeof window.Razorpay !== "function") {
+        showToast("Use UPI tab (7005695397@axl) or configure Razorpay env vars in Netlify!");
+        document.querySelector('[data-mt="upi"]').click();
+        return;
+      }
+      const rzp = new window.Razorpay({
+        key: RAZORPAY_KEY_ID,
+        amount: Math.round(amount * 100), // paise
+        currency: "INR",
+        name: "Atlas Academy",
+        description: course,
+        prefill: { name: document.getElementById("custName").value.trim() },
+        theme: { color: "#2563eb" },
+        method: { upi: true, card: true, netbanking: true, wallet: true },
+        config: preferredMethod === "debit" ? { display: { blocks: { debit: { name: "Debit Card", instruments: [{ method: "card" }] } } } } : undefined,
+        handler: function (resp) {
+          const pid = resp.razorpay_payment_id || "";
+          document.getElementById("custRef").value = pid;
+          const rec = finishGrantAndReceipt(pid, "Razorpay Checkout", "PAID & GRANTED");
+          showToast("Payment successful! Access granted — Receipt " + rec.receiptNo);
+        }
+      });
+      rzp.open();
+    }
+
+    function finishGrantAndReceipt(paymentId, method, statusLabel) {
+      const custName = (document.getElementById("custName").value || "Atlas Academy Student").trim();
+      const custEmail = (document.getElementById("custEmail").value || "").trim();
+      const isVerified = statusLabel === "PAID & GRANTED" || statusLabel === "VERIFIED & GRANTED";
+      lastReceipt = isVerified
+        ? window.AtlasReceipts.grantAccess({
+            itemId, itemTitle: course, itemType, amountINR: amount,
+            paymentId, method, customerName: custName, customerEmail: custEmail, status: statusLabel
+          })
+        : window.AtlasReceipts.savePendingReceipt({
+            itemId, itemTitle: course, itemType, amountINR: amount,
+            paymentId, method, customerName: custName, customerEmail: custEmail
+          });
+      document.getElementById("successCard").style.display = "block";
+      document.getElementById("sucTitle").textContent = isVerified
+        ? "🎉 Payment Verified — Access Granted Automatically!"
+        : "⏳ Payment Submitted — Send Receipt via Gmail for Verification";
+      document.getElementById("sucMeta").innerHTML = `Receipt: <strong>${lastReceipt.receiptNo}</strong> • Item: <strong>${course}</strong> • Amount: <strong>₹${amount}</strong> • Ref: <span class="mono">${paymentId}</span>`;
+      updateGmail();
+      return lastReceipt;
+    }
+
+    document.getElementById("claimUpiBtn").addEventListener("click", () => {
+      const utr = (document.getElementById("custRef").value || "").trim();
+      if (utr.length < 6) {
+        showToast("Please paste your UPI / UTR Transaction Reference ID first!");
+        document.getElementById("custRef").focus();
+        return;
+      }
+      const rec = finishGrantAndReceipt(utr, "UPI (7005695397@axl)", "UPI SUBMITTED — VERIFY");
+      showToast("Receipt " + rec.receiptNo + " generated! Send copy via Gmail.");
+    });
+
+    document.getElementById("dlRecBtn").addEventListener("click", () => {
+      if (!lastReceipt || !window.AtlasReceipts) return;
+      const cv = window.AtlasReceipts.drawReceiptCanvas(lastReceipt);
+      const a = document.createElement("a");
+      a.href = cv.toDataURL("image/png");
+      a.download = `${lastReceipt.receiptNo}.png`;
+      a.click();
+    });
+
+    document.getElementById("launchRzpCards").addEventListener("click", () => launchRazorpay("card"));
+    document.getElementById("launchRzpDebit").addEventListener("click", () => launchRazorpay("debit"));
+
+    function updateGmail() {
+      const name = (document.getElementById("custName").value || "Student").trim();
+      const email = (document.getElementById("custEmail").value || "").trim();
+      const ref = (document.getElementById("custRef").value || "(paste UTR / Payment ID)").trim();
+      const rno = lastReceipt ? lastReceipt.receiptNo : "Pending";
+      const su = encodeURIComponent(`Atlas Academy E-Receipt ${rno} — ₹${amount} (${course})`);
+      const body = encodeURIComponent(
+        `OFFICIAL E-RECEIPT / PAYMENT CONFIRMATION — ATLAS ACADEMY\n\n` +
+        `Receipt No: ${rno}\n` +
+        `Course / Plan: ${course} (${itemType === "sub" ? "Subscription" : "Course"})\n` +
+        `Amount: ₹${amount} INR\n` +
+        `Customer Name: ${name}\n` +
+        `Customer Email: ${email || "(not provided)"}\n` +
+        `Payment / UTR ID: ${ref}\n\n` +
+        `Thank you for supporting World of Manvik Management Company & Co.!`
+      );
+      document.getElementById("gmailBtn").href = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(EMAIL)}${email ? "&cc=" + encodeURIComponent(email) : ""}&su=${su}&body=${body}`;
+    }
+    document.getElementById("custName").addEventListener("input", updateGmail);
+    document.getElementById("custEmail").addEventListener("input", updateGmail);
+    document.getElementById("custRef").addEventListener("input", updateGmail);
+    updateGmail();
+  </script>
+</body>
+</html>

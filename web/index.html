@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atlas Academy — World-Class AI Learning Studio</title>
+  <meta name="description" content="Atlas Academy by Manvik Talukdar: 20 subjects, 142 interactive lessons, 14 virtual labs, 148 3D AI videos with Kaaji, PPT decks, Abacus 1-8, certificates &amp; ₹1 Winter Course." />
+  <meta property="og:title" content="Atlas Academy — Quality Education, Affordable for Everyone" />
+  <meta property="og:description" content="20+ subjects, 142 lessons, 14 live labs, 148 3D Kaaji AI videos, 118 periodic elements, Firebase OTP login &amp; ₹1 Winter Special Course." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="assets/kaaji-teacher.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Atlas Academy — AI Learning Studio" />
+  <meta name="twitter:description" content="Education should be a right, not a luxury. Explore 20 subjects, 14 virtual labs &amp; 148 3D AI videos with Kaaji." />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "EducationalOrganization",
+    "name": "Atlas Academy",
+    "slogan": "Education should be a right, not a luxury.",
+    "founder": { "@type": "Person", "name": "Manvik Talukdar" },
+    "email": "worldofmanvik.management@gmail.com",
+    "parentOrganization": { "@type": "Organization", "name": "World of Manvik Management Company & Co." }
+  }
+  </script>
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#6366f1" />
+  <link rel="stylesheet" href="styles.css?v=23" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <img src="icon.svg" alt="Atlas Academy" class="brand-logo" />
+        <div class="brand-text">
+          <div class="brand-name">Atlas Academy</div>
+          <div class="brand-sub">Offline Learning OS</div>
+        </div>
+      </div>
+
+      <button class="search-trigger" id="openSearchBtn" title="Quick Search (Ctrl+K)">
+        <span class="st-icon">&#128269;</span>
+        <span class="st-label">Search anything...</span>
+        <kbd>Ctrl+K</kbd>
+      </button>
+
+      <nav class="nav-group">
+        <div class="nav-heading">Explore</div>
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-icon">&#127968;</span><span class="nav-label">Home Hub</span>
+        </button>
+        <button class="nav-item" data-view="library">
+          <span class="nav-icon">&#128218;</span><span class="nav-label">Subjects</span>
+          <span class="nav-badge" id="navLessonsBadge">0</span>
+        </button>
+        <button class="nav-item" data-view="courses">
+          <span class="nav-icon">&#127891;</span><span class="nav-label">Courses</span>
+          <span class="nav-badge warn">PRO</span>
+        </button>
+        <button class="nav-item" data-view="teachers">
+          <span class="nav-icon">&#128105;&#8205;&#127979;</span><span class="nav-label">Teachers' Course Run</span>
+          <span class="nav-badge accent">SOON</span>
+        </button>
+        <button class="nav-item" data-view="videos">
+          <span class="nav-icon">&#127916;</span><span class="nav-label">AI Videos</span>
+          <span class="nav-badge accent">AI</span>
+        </button>
+        <button class="nav-item" data-view="ppt">
+          <span class="nav-icon">&#128202;</span><span class="nav-label">Slides &amp; PPT</span>
+        </button>
+        <button class="nav-item" data-view="labs">
+          <span class="nav-icon">&#129514;</span><span class="nav-label">Interactive Labs</span>
+          <span class="nav-badge accent">14</span>
+        </button>
+      </nav>
+
+      <nav class="nav-group">
+        <div class="nav-heading">Practice</div>
+        <button class="nav-item" data-view="quiz">
+          <span class="nav-icon">&#9889;</span><span class="nav-label">Quiz Arena</span>
+        </button>
+        <button class="nav-item" data-view="ultimate">
+          <span class="nav-icon">&#128640;</span><span class="nav-label">Ultimate Arena</span>
+          <span class="nav-badge warn">PRO</span>
+        </button>
+        <button class="nav-item" data-view="games">
+          <span class="nav-icon">&#127918;</span><span class="nav-label">Games &amp; Planner</span>
+        </button>
+        <button class="nav-item" data-view="flashcards">
+          <span class="nav-icon">&#128199;</span><span class="nav-label">Flashcards</span>
+          <span class="nav-badge warn" id="navDueBadge">0</span>
+        </button>
+      </nav>
+
+      <nav class="nav-group">
+        <div class="nav-heading">Study Tools</div>
+        <button class="nav-item" data-view="reference">
+          <span class="nav-icon">&#128208;</span><span class="nav-label">Vault &amp; Glossary</span>
+        </button>
+        <button class="nav-item" data-view="tools">
+          <span class="nav-icon">&#9201;</span><span class="nav-label">Focus &amp; Notes</span>
+        </button>
+        <button class="nav-item" data-view="progress">
+          <span class="nav-icon">&#127942;</span><span class="nav-label">Progress &amp; Badges</span>
+        </button>
+        <button class="nav-item" data-view="director">
+          <span class="nav-icon">&#128081;</span><span class="nav-label">Director's Page</span>
+          <span class="nav-badge warn">MANVIK</span>
+        </button>
+        <button class="nav-item" data-view="contact">
+          <span class="nav-icon">&#128231;</span><span class="nav-label">Gmail &amp; Support</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="mini-profile">
+          <div class="level-ring" id="sidebarLevel">1</div>
+          <div class="mini-profile-info">
+            <div class="mp-title" id="sidebarLevelTitle">Curious Explorer</div>
+            <div class="mp-xp"><span id="sidebarXP">0</span> XP &bull; <span id="sidebarStreak">1</span>d streak</div>
+            <div class="mini-xp-bar"><div class="mini-xp-fill" id="sidebarXPFill" style="width:0%"></div></div>
+          </div>
+        </div>
+        <button class="icon-btn" id="themeToggle" title="Toggle Dark / Light Theme">&#9728;</button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-only" id="menuToggle" title="Menu">&#9776;</button>
+          <div class="page-breadcrumb" id="topbarTitle">Home Hub</div>
+        </div>
+        <div class="topbar-right">
+          <div class="save-indicator" id="saveIndicator" title="Auto-save status">
+            <span class="dot"></span> <span id="saveText">Saved locally</span>
+          </div>
+          <button class="pill-btn" id="quickPomodoroBtn" title="Open Focus Timer">
+            <span>&#9201;</span> <span id="topTimerText">25:00</span>
+          </button>
+          <div class="stat-pill xp-pill" title="Experience Points">
+            &#10024; <span id="topXP">0</span> XP
+          </div>
+          <div class="stat-pill streak-pill" title="Daily Learning Streak">
+            &#128293; <span id="topStreak">1</span>
+          </div>
+        </div>
+      </header>
+
+      <main class="content" id="content">
+        <!-- Views are rendered dynamically by app.js -->
+      </main>
+    </div>
+  </div>
+
+  <!-- Global Quick Search / Command Palette Modal -->
+  <div class="modal-backdrop hidden" id="searchModal">
+    <div class="search-modal">
+      <div class="search-modal-head">
+        <span class="sm-icon">&#128269;</span>
+        <input type="text" id="globalSearchInput" placeholder="Search lessons, 118 elements, formulas, glossary terms, labs..." autocomplete="off" />
+        <button class="icon-btn sm" id="closeSearchBtn">Esc</button>
+      </div>
+      <div class="search-results" id="globalSearchResults"></div>
+    </div>
+  </div>
+
+  <!-- Generic Modal (Lesson reader / Element inspector / Custom card / etc.) -->
+  <div class="modal-backdrop hidden" id="infoModal">
+    <div class="info-modal" id="infoModalBox">
+      <div class="info-modal-head">
+        <h3 id="infoModalTitle">Details</h3>
+        <button class="icon-btn" id="closeInfoModal">&#10005;</button>
+      </div>
+      <div class="info-modal-body" id="infoModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-stack" id="toastStack"></div>
+
+  <!-- Data Modules -->
+  <script src="data/curriculum.js?v=16"></script>
+  <script src="data/elements.js?v=16"></script>
+  <script src="data/solar.js?v=16"></script>
+  <script src="data/quizzes.js?v=16"></script>
+  <script src="data/flashcards.js?v=16"></script>
+  <script src="data/expansion.js?v=16"></script>
+  <script src="data/expansion-2.js?v=16"></script>
+  <script src="data/expansion-3.js?v=16"></script>
+  <script src="data/expansion-4.js?v=16"></script>
+  <script src="data/expansion-5.js?v=16"></script>
+  <script src="data/courses.js?v=25"></script>
+  <!-- Interactive Labs, PPTX Studio & App Core -->
+  <script src="labs.js?v=16"></script>
+  <script src="labs-extra.js?v=16"></script>
+  <script src="labs-upgrade.js?v=16"></script>
+  <script src="abacus-cert.js?v=16"></script>
+  <script src="my-lab.js?v=16"></script>
+  <script src="pptx-studio.js?v=16"></script>
+  <script src="receipts.js?v=26"></script>
+  <script src="videos-courses.js?v=25"></script>
+  <script src="ultimate.js?v=17"></script>
+  <script src="ultimate-2.js?v=17"></script>
+  <script src="ai-brain.js?v=25"></script>
+  <script src="director.js?v=18"></script>
+  <script src="teachers-run.js?v=23"></script>
+  <script src="world-class.js?v=18"></script>
+  <script src="firebase-config.js?v=21"></script>
+  <script src="auth.js?v=21"></script>
+  <script src="famous-upgrade.js?v=22"></script>
+  <script src="app.js?v=23"></script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+      navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
+        .then(r => r.update())
+        .catch(() => {});
+    }
+  </script>
+</body>
+</html>
