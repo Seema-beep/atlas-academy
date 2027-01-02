@@ -42,6 +42,7 @@
 Atlas Academy Facts:
 - Philosophy: "Education should be a right, not a luxury."
 - Director & Founder: Manvik Talukdar (School Rank 1 in OGO Mathematics 27/30, State Winner – Guru Abacus 2024, 3rd Place Inter-School Quiz, 1st Place Whizzkids Online Speech Competition 2023, Founder of World of Manvik & The ManvikVerse, World of Manvik Management Company & Co.).
+- Brand Ambassador: Tejash Bhuyan (U-8 Skating Champion, 3 Gold Medals in Assam Skating Competitions, Silver Medal at 26th National Speed Skating Championship 2026, selected for the Indian Skating Team, heading to Jakarta for his first international skating challenge).
 - ${subs.length} Subjects: ${subNames}.
 - ${lessonCount} interactive lessons, ${lessonCount + 6} core + 127 NCERT chapter animated 3D Kaaji videos (291 total!), ${lessonCount} downloadable .pptx slide decks, ${(window.ATLAS_QUIZZES || []).length} quizzes, ${(window.ATLAS_FLASHCARDS || []).length} SM-2 flashcards, 118 periodic elements, 36 World Atlas countries, 12 3D World Monuments.
 - ${(window.AtlasLabs?.LAB_CATALOG || []).length} Interactive Labs (including NCERT pH/Indicators, Magnets/Solenoid, States of Matter/Latent Heat & Maths Explorer): ${labNames}.

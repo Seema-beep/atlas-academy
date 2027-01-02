@@ -317,6 +317,7 @@
     tools: "Focus Timer & Study Notes",
     progress: "Progress & Badges",
     director: "Director's Desk — Manvik Talukdar",
+    ambassador: "Brand Ambassador — Tejash Bhuyan",
     contact: "Gmail & Support"
   };
 
@@ -326,6 +327,7 @@
     if (window.AtlasUltimate) window.AtlasUltimate.stopTimers();
     if (window.AtlasUltimate2) window.AtlasUltimate2.stopAll();
     if (window.AtlasDirector) window.AtlasDirector.stop();
+    if (window.AtlasAmbassador) window.AtlasAmbassador.stop();
     if (window.AtlasAIHub) window.AtlasAIHub.stopVoice();
     currentView = view;
     if (opts.subjectId !== undefined) currentSubjectId = opts.subjectId;
@@ -437,6 +439,9 @@
       case "progress": renderProgress(content); break;
       case "director":
         window.AtlasDirector.render(content, { onNavigate: navigate, toast });
+        break;
+      case "ambassador":
+        window.AtlasAmbassador?.render(content, { onNavigate: navigate, toast });
         break;
       case "auth":
         window.AtlasAuth?.openPortal({ mode: "signin" });
@@ -556,10 +561,22 @@
         </div>
         <button class="btn btn-primary" id="dashOpenDirector">👑 Open Director's Page &rarr;</button>
       </div>
+      <div class="dir-home-card mt-2" style="background:linear-gradient(125deg,#091224,#0c4a6e,#1e1b4b);border-color:rgba(56,189,248,0.48)">
+        <div class="dir-home-left">
+          <div class="dir-home-avatar" style="background:linear-gradient(135deg,#f59e0b,#38bdf8);color:#091224">TB</div>
+          <div>
+            <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.1em;color:#67e8f9;font-weight:800">Brand Ambassador • Indian Skating Team 🇮🇳</div>
+            <div style="font-size:16.5px;font-weight:850;margin:2px 0">Tejash Bhuyan — U-8 Skating Champion</div>
+            <div style="font-size:12.5px;color:#cbd5e1">3× Assam Gold • National Silver 2026 • Ready for Jakarta International Challenge!</div>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="dashOpenAmbassador" style="background:linear-gradient(135deg,#f59e0b,#0ea5e9);color:#091224;font-weight:900">🛼 Brand Ambassador &rarr;</button>
+      </div>
       ${window.AtlasUltimate ? window.AtlasUltimate.renderDailyQuestsHTML(state) : ""}
     `;
 
     el.querySelector("#dashOpenDirector")?.addEventListener("click", () => navigate("director"));
+    el.querySelector("#dashOpenAmbassador")?.addEventListener("click", () => navigate("ambassador"));
 
     el.querySelector("#claimDailyBtn")?.addEventListener("click", () => {
       state.dailyClaimDay = new Date().toISOString().slice(0, 10);
