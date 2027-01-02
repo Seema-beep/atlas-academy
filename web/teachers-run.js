@@ -27,6 +27,10 @@
   }
 
   function render(el, { state, onSave, onNavigate, toast } = {}) {
+    if (window.AtlasCoursePlatform?.renderTeacherStudio) {
+      window.AtlasCoursePlatform.renderTeacherStudio(el, { state, onSave, onNavigate, toast });
+      return;
+    }
     const email = window.ATLAS_CONFIG?.contactEmail || "worldofmanvik.management@gmail.com";
     const savedList = (state?.waitlist || []).filter(w => String(w.item || "").startsWith("teacher-run"));
 

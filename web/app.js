@@ -300,10 +300,11 @@
     aihub: "Atlas AI Learning Hub (5 AI Pillars)",
     library: "Subjects & Lessons",
     courses: "Courses & Pro Masterclasses",
+    explore: "EXPLORE COURSES — Public Marketplace",
     ncert: "NCERT Class 6–10 Hub (ncert.nic.in)",
     jee: "JEE Models — Paid Pro Course App (₹2,399)",
     neet: "NEET Models — Paid Pro Course App (₹2,399)",
-    teachers: "Teachers' Course Run — Coming Soon",
+    teachers: "Teachers' Course Run — Live Publishing Studio",
     videos: "AI Interactive Video Studio",
     ppt: "Notes-Ready Slides & PPT Decks",
     labs: "Interactive Labs",
@@ -357,6 +358,12 @@
           onSave: scheduleSave,
           onNavigate: navigate,
           openModal: openInfoModal,
+          toast
+        });
+        break;
+      case "explore":
+        window.AtlasCoursePlatform?.renderMarketplace(content, {
+          onNavigate: navigate,
           toast
         });
         break;
