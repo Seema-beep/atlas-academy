@@ -196,6 +196,57 @@ window.ATLAS_COURSES = [
       { type: "lab", labId: "playground", label: "Lab: Creative HTML/CSS Design Studio" },
       { type: "lab", labId: "worldatlas", label: "Lab: World Atlas & Cultures" }
     ]
+  },
+  {
+    id: "course-space-rocket",
+    title: "Space Exploration & Rocket Science",
+    icon: "🛸",
+    color: "#38bdf8",
+    level: "Beginner → Advanced",
+    duration: "6 Modules • ~32 min",
+    desc: "From Newton's 3rd Law rocket thrust and orbital velocity to ISRO's Chandrayaan-3 and living in microgravity.",
+    modules: [
+      { type: "lesson", subjectId: "spaceexp", lessonId: "sp-rockets", label: "How Rockets Work: Action-Reaction" },
+      { type: "lesson", subjectId: "spaceexp", lessonId: "sp-orbits", label: "Orbits: Falling Forever Around Earth" },
+      { type: "lab", labId: "solar", label: "Lab: Solar System Orbit Simulator" },
+      { type: "lab", labId: "projectile", label: "Lab: Moon & Mars Gravity Simulator" },
+      { type: "lesson", subjectId: "spaceexp", lessonId: "sp-missions", label: "ISRO, NASA & Historic Missions" },
+      { type: "lesson", subjectId: "spaceexp", lessonId: "sp-living", label: "Living in Space & Life Support" }
+    ]
+  },
+  {
+    id: "course-startup-builder",
+    title: "Young Entrepreneur & Startup Builder",
+    icon: "💼",
+    color: "#f59e0b",
+    level: "Practical Builder",
+    duration: "6 Modules • ~30 min",
+    desc: "Learn to spot real problems, launch an MVP, master fair pricing, and pitch bold projects like a founder.",
+    modules: [
+      { type: "lesson", subjectId: "business", lessonId: "biz-problem", label: "Finding Problems Worth Solving" },
+      { type: "lesson", subjectId: "business", lessonId: "biz-mvp", label: "MVP: Launch Small, Learn Fast" },
+      { type: "lesson", subjectId: "business", lessonId: "biz-pricing", label: "Unit Economics & Fair Pricing" },
+      { type: "lesson", subjectId: "economics", lessonId: "econ-supply", label: "Supply, Demand & Equilibrium" },
+      { type: "lesson", subjectId: "business", lessonId: "biz-pitch", label: "Storytelling, Pitching & Leadership" },
+      { type: "lab", labId: "playground", label: "Lab: Build Your First Landing Page" }
+    ]
+  },
+  {
+    id: "course-mind-quantum",
+    title: "Peak Memory, Habits & Quantum Thinking",
+    icon: "⚛️",
+    color: "#a855f7",
+    level: "Core → Advanced",
+    duration: "6 Modules • ~34 min",
+    desc: "Combine science-backed memory & habit mastery with relativity, silicon microchips, and quantum computing.",
+    modules: [
+      { type: "lesson", subjectId: "psychology", lessonId: "psy-memory", label: "Active Recall & Spaced Repetition" },
+      { type: "lesson", subjectId: "psychology", lessonId: "psy-habits", label: "The Habit Loop: Cue, Routine, Reward" },
+      { type: "lesson", subjectId: "psychology", lessonId: "psy-mindset", label: "Growth Mindset & Resilience" },
+      { type: "lesson", subjectId: "quantum", lessonId: "qm-duality", label: "Wave-Particle Duality & Photons" },
+      { type: "lesson", subjectId: "quantum", lessonId: "qm-relativity", label: "Einstein's Relativity & GPS" },
+      { type: "lesson", subjectId: "quantum", lessonId: "qm-compute", label: "Quantum Computing: Qubits Explained" }
+    ]
   }
 ];
 
@@ -348,10 +399,10 @@ window.ATLAS_SUBSCRIPTIONS = [
     color: "#10b981",
     status: "Active Now",
     features: [
-      "All 20 subjects & 142 lessons",
+      "All 24 subjects & 158 lessons",
       "All 18 interactive science & code labs",
-      "148 Kaaji 3D AI Videos & PPTX Studio",
-      "215 quizzes, 156 flashcards & Study Notes"
+      "164 Kaaji 3D AI Videos & PPTX Studio",
+      "231 quizzes, 172 flashcards & Study Notes"
     ]
   },
   {

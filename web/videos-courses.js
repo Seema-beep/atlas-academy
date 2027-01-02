@@ -1309,15 +1309,17 @@ window.AtlasStudio = (() => {
         }).join("")}
       </div>
 
-      <!-- Olympiad Pack ₹699 Coming Soon -->
+      <!-- Olympiad Pack ₹699 — NOW OPEN WITH FREE PREVIEW! -->
       ${window.ATLAS_OLYMPIAD_PACK ? (() => {
         const op = window.ATLAS_OLYMPIAD_PACK;
+        const unlocked = window.AtlasReceipts?.hasAccess?.(op.id);
         const joined = state.waitlist.includes(op.id);
+        const payUrl = `razorpay.html?type=course&id=${encodeURIComponent(op.id)}&course=${encodeURIComponent(op.title)}&amount=${encodeURIComponent(op.priceINR || 699)}`;
         return `
-          <div class="olympiad-banner mt-3 mb-2">
+          <div class="olympiad-banner mt-3 mb-2" style="border-color:${unlocked ? "#10b981" : "rgba(250,204,21,0.55)"}">
             <div style="flex:1; min-width:260px">
               <div class="row" style="gap:8px; margin-bottom:8px">
-                <span class="chip warn">🏆 Coming Soon</span>
+                <span class="chip ${unlocked ? "success" : "success"}">${unlocked ? "✓ UNLOCKED" : "🏆 OPEN NOW"}</span>
                 <span class="chip primary">${esc(op.badge)}</span>
               </div>
               <h2 style="margin:0 0 6px; font-size:24px; color:#fef08a">${esc(op.title)} — ${esc(op.price)}</h2>
@@ -1329,11 +1331,15 @@ window.AtlasStudio = (() => {
                 ${op.highlights.map(h => `<li>${esc(h)}</li>`).join("")}
               </ul>
             </div>
-            <div style="text-align:center; min-width:190px">
-              <div style="font-size:40px; font-weight:800; color:#fde047">${esc(op.price)}</div>
-              <div class="muted" style="font-size:11.5px; color:#fde68a; margin-bottom:12px">One-Time • Launch Soon</div>
-              <button class="btn ${joined ? "btn-success" : "btn-primary"}" data-waitlist="${op.id}" style="width:100%">
-                ${joined ? "✓ On Olympiad Waitlist" : "🔔 Join Olympiad Waitlist"}
+            <div style="text-align:center; min-width:215px; display:flex; flex-direction:column; gap:8px">
+              <div style="font-size:40px; font-weight:800; color:#fde047; line-height:1">${esc(op.price)}</div>
+              <div class="muted" style="font-size:11.5px; color:#fde68a">${unlocked ? "Full Access Active" : "One-Time • 2 Free Preview Videos"}</div>
+              <button class="btn btn-light btn-sm" id="prevOlympiadBtn" style="width:100%">${unlocked ? "🔓 Open All" : "👀 Free Preview &amp; Videos"} (${(op.modules || []).length} modules)</button>
+              ${unlocked
+                ? `<button class="btn btn-success btn-sm" data-open-receipts="1" style="width:100%">🧾 View E-Receipt</button>`
+                : `<a href="${payUrl}" class="btn btn-primary btn-sm" style="width:100%; text-decoration:none; background:linear-gradient(135deg,#2563eb,#d97706)">💳 Unlock Full Pack (${esc(op.price)}) &rarr;</a>`}
+              <button class="btn btn-sm btn-ghost" data-waitlist="${op.id}" style="width:100%; color:#fde68a">
+                ${joined ? "✓ Early Alerts Saved" : "🔔 Get Exam Updates"}
               </button>
             </div>
           </div>
@@ -1779,6 +1785,9 @@ window.AtlasStudio = (() => {
     container.querySelector("#prevWinterBtn")?.addEventListener("click", () => {
       if (window.ATLAS_WINTER_COURSE) openPaidPreview(window.ATLAS_WINTER_COURSE);
     });
+    container.querySelector("#prevOlympiadBtn")?.addEventListener("click", () => {
+      if (window.ATLAS_OLYMPIAD_PACK) openPaidPreview({ ...window.ATLAS_OLYMPIAD_PACK, price: 699 });
+    });
 
     container.querySelectorAll("[data-prev49]").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -1854,6 +1863,7 @@ window.AtlasStudio = (() => {
         } else {
           const r49 = (window.ATLAS_RUPEE49_COURSES || []).find(x => x.id === unlockId);
           if (r49) { openPaidPreview(r49); return; }
+          if (window.ATLAS_OLYMPIAD_PACK && window.ATLAS_OLYMPIAD_PACK.id === unlockId) { openPaidPreview({ ...window.ATLAS_OLYMPIAD_PACK, price: 699 }); return; }
           const mc = (window.ATLAS_PAID_COURSES || []).find(x => x.id === unlockId && x.isLiveMasterclass);
           if (mc) { openLiveMasterclassModal(mc); return; }
           window.AtlasReceipts?.openMyReceipts?.(openModal);

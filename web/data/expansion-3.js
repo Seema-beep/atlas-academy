@@ -363,19 +363,30 @@ window.ATLAS_FLASHCARDS.push(
   { id: "ex6", subject: "thinking", q: "Reinforcing vs. Balancing feedback loop?", a: "Reinforcing amplifies change (compounding); balancing stabilizes it (thermostat)." }
 );
 
-/* Add the Olympiad Pack (₹699 — Coming Soon) */
+/* Olympiad Excellence Pack (₹699 — NOW OPEN WITH 2 FREE PREVIEW MODULES & VIDEOS!) */
 window.ATLAS_OLYMPIAD_PACK = {
   id: "olympiad-pack-699",
   title: "Olympiad Excellence Pack (All-in-One)",
   price: "₹699",
-  status: "Coming Soon",
-  badge: "National & International Prep",
-  desc: "Targeted training pack for IMO (Math), NSO (Science), IEO (English), NCO (Cyber/CS), and Abacus/Astronomy Olympiads — with mock tests, Kaaji 3D video solutions, and printable PPT revision decks.",
+  priceINR: 699,
+  status: "Available Now",
+  badge: "OPEN NOW • FREE PREVIEW",
+  desc: "Targeted training pack for IMO (Math), NSO (Science), IEO (English), NCO (Cyber/CS), and Abacus/Astronomy Olympiads — with 2 FREE preview modules, mock tests, Kaaji 3D video solutions, and printable PPT revision decks.",
   exams: ["IMO — Math Olympiad", "NSO — Science Olympiad", "IEO — English Olympiad", "NCO — Cyber & CS Olympiad", "Astronomy & Abacus Speed Finals"],
   highlights: [
+    "2 FREE Preview Modules + 3D Kaaji Videos",
     "250+ Olympiad-level challenge problems with hints",
     "Timed mock tests with rank-style analytics",
-    "Kaaji 3D solution videos for tricky HOTS questions",
     "Printable notes-ready PPT revision decks + Certificate"
+  ],
+  modules: [
+    { title: "IMO Number Theory & Pigeonhole Principle Tricks", free: true, duration: "8 min • Free Video", body: "If 13 socks sit in 12 drawers, at least one drawer holds 2! Master parity, remainder cycles (mod 10 last digits), and clever Pigeonhole shortcuts used in IMO & OGO rounds.", formula: "⌈N / k⌉ items guaranteed in at least one box!", videoTopic: "Pigeonhole Principle and Olympiad Math Tricks" },
+    { title: "NSO Experimental Reasoning & Variable Control", free: true, duration: "7 min • Free Video", body: "Crack tricky Science Olympiad graphs by separating Independent Variable (what you change), Dependent Variable (what you measure), and Controls (what stays fixed).", formula: "Fair Test = Change ONLY 1 variable at a time", videoTopic: "Science Olympiad Experimental Reasoning" },
+    { title: "IMO Geometry Chasing & Olympiad Inequalities", free: false, duration: "14 min", body: "Cyclic quadrilaterals, angle chasing, AM-GM inequality, and visual area splitting strategies." },
+    { title: "NSO Physics, Chemistry & Bio HOTS Drills", free: false, duration: "15 min", body: "High-Order Thinking Questions across circuits, ray optics, balancing reactions, and genetics." },
+    { title: "IEO Vocabulary, Analogies & Speed Reading", free: false, duration: "12 min", body: "Greek/Latin roots, tone detection, error spotting, and rapid comprehension tactics." },
+    { title: "NCO Algorithms, Flowcharts & Logic Puzzles", free: false, duration: "13 min", body: "Binary puzzles, loop dry-runs, sorting complexity, and cybersecurity scenarios." },
+    { title: "Astronomy & Abacus Level 8 Speed Finals", free: false, duration: "14 min", body: "Orbital questions, star magnitudes, and Flash Anzan lightning calculation drills." },
+    { title: "3 Full Timed Mock Tests + Verified Olympiad Certificate", free: false, duration: "30 min", body: "Simulate real exam timing with worked solutions and unlock your signed Olympiad certificate!" }
   ]
 };

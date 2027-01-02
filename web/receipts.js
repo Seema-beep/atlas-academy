@@ -58,7 +58,7 @@
         });
       }
       if (["sub-pro", "sub-school"].includes(itemId)) {
-        ["pro-fullstack-ai", "pro-calc-ml", "pro-physics-robotics"].forEach(cid => {
+        ["pro-fullstack-ai", "pro-calc-ml", "pro-physics-robotics", "olympiad-pack-699"].forEach(cid => {
           if (!ent.courses.includes(cid)) ent.courses.push(cid);
         });
       }
@@ -124,7 +124,7 @@
       return true;
     }
     if (["sub-pro", "sub-school"].includes(ent.activeSub) &&
-        ["pro-fullstack-ai", "pro-calc-ml", "pro-physics-robotics"].includes(itemId)) {
+        ["pro-fullstack-ai", "pro-calc-ml", "pro-physics-robotics", "olympiad-pack-699"].includes(itemId)) {
       return true;
     }
     return false;

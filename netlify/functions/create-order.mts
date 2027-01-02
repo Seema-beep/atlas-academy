@@ -14,6 +14,7 @@ const CATALOG_PRICES_INR: Record<string, number> = {
   "pro-fullstack-ai": 499,
   "pro-calc-ml": 399,
   "pro-physics-robotics": 599,
+  "olympiad-pack-699": 699,
 };
 
 export default async (req: Request) => {
