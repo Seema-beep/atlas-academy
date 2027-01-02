@@ -277,12 +277,14 @@
     document.getElementById("courseTitle").textContent = course;
     document.getElementById("amountLabel").textContent = "₹" + amount;
 
-    // Clean alphanumeric message (no brackets, hyphens, or symbols that break UPI apps)
+    // NPCI-spec UPI URI: keep raw '@' in pa= for maximum compatibility across ALL UPI apps
+    // (PhonePe, GPay, Paytm, BHIM, Amazon Pay, WhatsApp Pay & bank apps), plus tr= order ref!
     const amtFixed = Number(amount).toFixed(2);
     const safeCourse = course.replace(/[^a-zA-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim().slice(0, 26) || "Atlas Course";
     const safeNote = `Atlas Academy ${safeCourse}`.slice(0, 40);
-    const fullQs = `pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent("Atlas Academy")}&am=${encodeURIComponent(amtFixed)}&cu=INR&tn=${encodeURIComponent(safeNote)}`;
-    const basicQs = `pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent("Atlas Academy")}&cu=INR`;
+    const orderRef = "AA" + String(Date.now()).slice(-10);
+    const fullQs = `pa=${UPI_ID}&pn=${encodeURIComponent("Atlas Academy")}&am=${amtFixed}&cu=INR&tn=${encodeURIComponent(safeNote)}&tr=${orderRef}`;
+    const basicQs = `pa=${UPI_ID}&pn=${encodeURIComponent("Atlas Academy")}&cu=INR`;
     const upiUri = `upi://pay?${fullQs}`;
     const basicUri = `upi://pay?${basicQs}`;
 

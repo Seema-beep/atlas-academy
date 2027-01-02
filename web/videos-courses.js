@@ -1643,7 +1643,8 @@ window.AtlasStudio = (() => {
     const cfg = window.ATLAS_CONFIG;
     const amtFixed = Number(course.price || 49).toFixed(2);
     const safeNote = (`Atlas Academy ${String(course.title || "Course").replace(/[^a-zA-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim()}`).slice(0, 40);
-    const upiUri = `upi://pay?pa=${encodeURIComponent(cfg.upiId)}&pn=${encodeURIComponent("Atlas Academy")}&am=${encodeURIComponent(amtFixed)}&cu=INR&tn=${encodeURIComponent(safeNote)}`;
+    const orderRef = "AA" + String(Date.now()).slice(-10);
+    const upiUri = `upi://pay?pa=${cfg.upiId}&pn=${encodeURIComponent("Atlas Academy")}&am=${amtFixed}&cu=INR&tn=${encodeURIComponent(safeNote)}&tr=${orderRef}`;
     const subject = encodeURIComponent(`₹${course.price} Payment Confirmation — ${course.title}`);
     const body = encodeURIComponent(
       `Hi Atlas Academy Team,\n\nI would like to unlock the ₹${course.price} course:\n"${course.title}"\n\nMy PhonePe / UPI Number used: \nPayment UTR / Transaction ID: \n\nPlease confirm and send access instructions.\n\nThank you!`

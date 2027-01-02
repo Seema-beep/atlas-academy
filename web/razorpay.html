@@ -313,8 +313,9 @@
     const amtFixed = Number(amount).toFixed(2);
     const safeCourse = course.replace(/[^a-zA-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim().slice(0, 26) || "Atlas Course";
     const safeNote = `Atlas Academy ${safeCourse}`.slice(0, 40);
-    const fullQs = `pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent("Atlas Academy")}&am=${encodeURIComponent(amtFixed)}&cu=INR&tn=${encodeURIComponent(safeNote)}`;
-    const basicQs = `pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent("Atlas Academy")}&cu=INR`;
+    const orderRef = "AA" + String(Date.now()).slice(-10);
+    const fullQs = `pa=${UPI_ID}&pn=${encodeURIComponent("Atlas Academy")}&am=${amtFixed}&cu=INR&tn=${encodeURIComponent(safeNote)}&tr=${orderRef}`;
+    const basicQs = `pa=${UPI_ID}&pn=${encodeURIComponent("Atlas Academy")}&cu=INR`;
     const upiUri = `upi://pay?${fullQs}`;
     const basicUri = `upi://pay?${basicQs}`;
     document.getElementById("upiAppBtn").href = upiUri;
