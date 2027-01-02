@@ -304,6 +304,7 @@
     institute: "Institute Hub — Parent, Teacher, Reports, Library, Classroom, Certs & Community",
     universe: "Atlas Universe — 7 Interactive Learning Worlds",
     intelligence: "Atlas Intelligence — Learning Twin, Exam Generator, Knowledge Graph & Lecture AI",
+    simulators: "STEM Simulators — Physics, Biology 3D, Chemistry 3D, Robotics, Earth & Engineering",
     library: "Subjects & Lessons",
     courses: "Courses & Pro Masterclasses",
     explore: "EXPLORE COURSES — Public Marketplace",
@@ -336,6 +337,7 @@
     if (window.AtlasAIHub) window.AtlasAIHub.stopVoice();
     if (window.AtlasUniverse) window.AtlasUniverse.stop();
     if (window.AtlasIntelligence) window.AtlasIntelligence.stop();
+    if (window.AtlasSimulators) window.AtlasSimulators.stop();
     currentView = view;
     if (opts.subjectId !== undefined) currentSubjectId = opts.subjectId;
     if (opts.lessonId !== undefined) currentLessonId = opts.lessonId;
@@ -486,6 +488,13 @@
           openModal: openInfoModal,
           toast,
           initialTab: opts.intelTab || "twin"
+        });
+        break;
+      case "simulators":
+        window.AtlasSimulators?.render(content, {
+          onXP: (amt, key, silent) => awardXP(amt, key, silent),
+          toast,
+          initialTab: opts.simTab || "physics"
         });
         break;
       case "games":
