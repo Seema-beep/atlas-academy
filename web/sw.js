@@ -1,4 +1,4 @@
-const CACHE = "atlas-academy-v30";
+const CACHE = "atlas-academy-v31";
 const ASSETS = [
   "./",
   "./index.html",

@@ -201,36 +201,47 @@
 
       <!-- TAB: CARDS (ALL TYPES) -->
       <div class="panel" id="panel-cards" style="display:none">
-        <strong style="font-size:15px">Credit &amp; Prepaid Cards (All Networks)</strong>
+        <strong style="font-size:15px">Credit &amp; Prepaid Cards → <span class="mono" style="color:var(--cyan)">7005695397@axl</span></strong>
         <div class="badges">
+          <span class="chip green">RuPay Credit (LIVE via UPI!)</span>
           <span class="chip blue">Visa</span>
           <span class="chip blue">Mastercard</span>
-          <span class="chip blue">RuPay</span>
           <span class="chip blue">American Express</span>
           <span class="chip blue">Diners Club</span>
         </div>
-        <p style="font-size:12.8px; color:var(--muted); margin:8px 0">
-          For your safety, card numbers and CVVs are processed <strong>only inside the official Razorpay Checkout popup</strong> — never typed directly into this static webpage.
-        </p>
-        <button class="btn btn-rzp" id="launchRzpCards">🔒 Pay via Razorpay Checkout (All Cards)</button>
-        <div class="notice">
-          <strong>Live Right Now:</strong> Have a <strong>RuPay Credit Card</strong>? Link it inside PhonePe/GPay/BHIM and pay <strong>7005695397@axl</strong> on the <em>UPI tab</em> with zero setup!
+
+        <div class="card" style="background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.42); border-radius:12px; padding:12px; margin:10px 0">
+          <div style="font-size:12.5px; font-weight:800; color:#6ee7b7; margin-bottom:4px">✅ WORKS LIVE RIGHT NOW — RuPay Credit Card directly to 7005695397@axl</div>
+          <ol style="margin:4px 0 8px; padding-left:18px; font-size:12px; color:#e2e8f0; line-height:1.55">
+            <li>Open <strong>PhonePe, Google Pay, Paytm, or BHIM</strong> with your <strong>RuPay Credit Card</strong> linked.</li>
+            <li>Tap below to open the pre-filled payment directly to <strong>7005695397@axl</strong>.</li>
+            <li>Select your <strong>RuPay Credit Card</strong>, confirm with PIN, and submit your UTR below!</li>
+          </ol>
+          <a id="cardRupayUpiBtn" class="btn btn-upi" style="margin-top:4px">💳 Pay via RuPay Credit Card → 7005695397@axl</a>
         </div>
+
+        <div style="font-size:12.2px; color:var(--muted); margin:10px 0 8px">
+          <strong>Visa / Mastercard / Amex / Diners:</strong> Card networks cannot send money directly to a UPI ID without a licensed payment gateway. For security, card numbers &amp; CVVs are entered <strong>only inside official Razorpay Checkout</strong> (which settles straight into the same bank account behind <strong>7005695397@axl</strong>).
+        </div>
+        <button class="btn btn-rzp" id="launchRzpCards">🔒 Pay with Visa / Mastercard / All Cards (Razorpay)</button>
       </div>
 
       <!-- TAB: DEBIT CARD -->
       <div class="panel" id="panel-debit" style="display:none">
-        <strong style="font-size:15px">Debit Cards (All Indian &amp; Global Banks)</strong>
+        <strong style="font-size:15px">Debit Cards → Bank Account linked to <span class="mono" style="color:var(--cyan)">7005695397@axl</span></strong>
         <div class="badges">
           <span class="chip blue">RuPay Debit</span>
           <span class="chip blue">Visa Debit</span>
           <span class="chip blue">Mastercard Debit</span>
           <span class="chip blue">Maestro</span>
         </div>
-        <p style="font-size:12.8px; color:var(--muted); margin:8px 0">
-          Debit card transactions require official Razorpay OTP/3DS verification inside Razorpay's hosted checkout window so your bank details stay 100% protected.
+        <p style="font-size:12.5px; color:var(--muted); margin:8px 0">
+          For PCI-DSS safety, Debit Card numbers, expiry &amp; CVV are processed <strong>only inside official Razorpay Checkout</strong> with bank OTP/3DS verification — funds settle automatically into the same bank account behind <strong>7005695397@axl</strong>.
         </p>
         <button class="btn btn-rzp" id="launchRzpDebit">🏦 Pay via Razorpay Checkout (Debit Card)</button>
+        <div class="notice" style="margin-bottom:0">
+          <strong>Instant Alternative (Same Bank Account, Zero Setup):</strong> Paying via the <strong>UPI tab (7005695397@axl)</strong> debits your exact same bank account as your Debit Card right now!
+        </div>
       </div>
 
       <!-- Razorpay Setup Status Notice (shown until real key is added) -->
@@ -291,6 +302,8 @@
     const qs = `pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent("Atlas Academy")}&am=${encodeURIComponent(amount)}&cu=INR&tn=${encodeURIComponent("Atlas Academy - " + course)}`;
     const upiUri = `upi://pay?${qs}`;
     document.getElementById("upiAppBtn").href = upiUri;
+    const cardRupayBtn = document.getElementById("cardRupayUpiBtn");
+    if (cardRupayBtn) cardRupayBtn.href = upiUri;
     document.getElementById("phonepeBtn").href = `phonepe://pay?${qs}`;
     document.getElementById("gpayBtn").href = `tez://upi/pay?${qs}`;
     document.getElementById("paytmBtn").href = `paytmmp://pay?${qs}`;
