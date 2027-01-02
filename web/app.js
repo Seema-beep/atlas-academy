@@ -1824,6 +1824,11 @@
     window.addEventListener("atlas-navigate", e => {
       if (e.detail && e.detail.view) navigate(e.detail.view, e.detail);
     });
+    // Immediately re-render current view on Sign In / Sign Out / Switch Account so locked courses update live!
+    window.addEventListener("atlas-auth-changed", () => {
+      refreshChrome();
+      navigate(currentView);
+    });
     const bootParams = new URLSearchParams(location.search);
     const bootView = bootParams.get("view") || "dashboard";
     const returningUnlock = !!bootParams.get("unlockOpen");

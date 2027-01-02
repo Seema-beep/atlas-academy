@@ -71,16 +71,11 @@ window.AtlasNEET = (() => {
   }
 
   function hasDirectAccess() {
-    // STRICT CHECK: direct purchase of `neet-models-2399` ONLY — zero subscription bypass!
+    // STRICT CHECK: per-account direct purchase of `neet-models-2399` ONLY — zero subscription or cross-account bypass!
     if (window.AtlasReceipts?.hasDirectPurchase) {
       return window.AtlasReceipts.hasDirectPurchase(COURSE_ID);
     }
-    try {
-      const r = JSON.parse(localStorage.getItem("atlas_academy_entitlements_v1") || "null");
-      return Array.isArray(r?.courses) && r.courses.includes(COURSE_ID);
-    } catch (_) {
-      return false;
-    }
+    return false;
   }
 
   function loadDone() {

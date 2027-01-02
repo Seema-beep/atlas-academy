@@ -4,8 +4,9 @@
    ===================================================================== */
 
 (() => {
-  const ENT_KEY = "atlas_academy_entitlements_v1";
-  const REC_KEY = "atlas_academy_receipts_v1";
+  const ENT_PREFIX = "atlas_academy_entitlements_v2__";
+  const REC_PREFIX = "atlas_academy_receipts_v2__";
+  const SESSION_KEY = "atlas_academy_session_v1";
   const REV_KEY = "atlas_academy_reviews_v1";
 
   function esc(str) {
@@ -14,22 +15,49 @@
       .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
 
+  // Strictly scope entitlements & receipts to the CURRENT logged-in account!
+  // Signed-out / guest gets "guest" scope — NEVER sees another account's purchases!
+  function currentScopeKey() {
+    try {
+      const sess = window.AtlasAuth?.getSession?.()
+        || JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+      const rawId = sess && (sess.id || sess.name);
+      if (rawId) {
+        const clean = String(rawId).trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "_").slice(0, 64);
+        if (clean) return `user_${clean}`;
+      }
+    } catch (_) {}
+    return "guest";
+  }
+
+  function entKey() { return ENT_PREFIX + currentScopeKey(); }
+  function recKey() { return REC_PREFIX + currentScopeKey(); }
+
   function loadEnt() {
     try {
-      const r = JSON.parse(localStorage.getItem(ENT_KEY) || "null");
-      if (r && typeof r === "object") return { courses: r.courses || [], activeSub: r.activeSub || "sub-free", subHistory: r.subHistory || [] };
+      const r = JSON.parse(localStorage.getItem(entKey()) || "null");
+      if (r && typeof r === "object") {
+        return {
+          courses: Array.isArray(r.courses) ? r.courses : [],
+          activeSub: r.activeSub || "sub-free",
+          subHistory: Array.isArray(r.subHistory) ? r.subHistory : []
+        };
+      }
     } catch (_) {}
     return { courses: [], activeSub: "sub-free", subHistory: [] };
   }
   function saveEnt(e) {
-    try { localStorage.setItem(ENT_KEY, JSON.stringify(e)); } catch (_) {}
+    try { localStorage.setItem(entKey(), JSON.stringify(e)); } catch (_) {}
   }
 
   function loadReceipts() {
-    try { return JSON.parse(localStorage.getItem(REC_KEY) || "[]"); } catch (_) { return []; }
+    try {
+      const list = JSON.parse(localStorage.getItem(recKey()) || "[]");
+      return Array.isArray(list) ? list : [];
+    } catch (_) { return []; }
   }
   function saveReceipts(list) {
-    try { localStorage.setItem(REC_KEY, JSON.stringify(list)); } catch (_) {}
+    try { localStorage.setItem(recKey(), JSON.stringify(list)); } catch (_) {}
   }
 
   function loadReviews() {
@@ -374,6 +402,7 @@
     savePendingReceipt,
     hasDirectPurchase,
     hasAccess,
+    getAccountScope: currentScopeKey,
     drawReceiptCanvas,
     receiptGmailUrl,
     openReceiptModal,

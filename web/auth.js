@@ -315,6 +315,7 @@
     document.getElementById("atlasDemoSms")?.remove();
     closePortal();
     updateAccountUI();
+    try { window.dispatchEvent(new CustomEvent("atlas-auth-changed", { detail: { session: sess } })); } catch (_) {}
     hostOpts?.refreshUI?.();
     hostOpts?.toast?.(`Welcome back, ${sess.name}! 🎉`, "success");
   }
@@ -537,6 +538,8 @@
       try { if (window.firebase?.auth && window.firebase.apps?.length) window.firebase.auth().signOut(); } catch (_) {}
       saveSession(null);
       updateAccountUI();
+      try { window.dispatchEvent(new CustomEvent("atlas-auth-changed", { detail: { session: null } })); } catch (_) {}
+      hostOpts?.refreshUI?.();
       const nextMode = pickPostSignOutMode(cur);
       hostOpts?.toast?.("Signed out. Sign back in anytime with your Name & Password or OTP.", "info");
       openPortal({ mode: nextMode, prefillName: cur.name || "", prefillPhone: cur.phone || "" });
@@ -856,6 +859,8 @@
       try { if (window.firebase?.auth && window.firebase.apps?.length) window.firebase.auth().signOut(); } catch (_) {}
       saveSession(null);
       updateAccountUI();
+      try { window.dispatchEvent(new CustomEvent("atlas-auth-changed", { detail: { session: null } })); } catch (_) {}
+      hostOpts?.refreshUI?.();
       openPortal({ mode: pickPostSignOutMode(cur), prefillName: cur.name || "", prefillPhone: cur.phone || "" });
     },
     updateAccountUI
