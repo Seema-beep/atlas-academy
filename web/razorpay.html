@@ -431,6 +431,22 @@
       rzp.open();
     }
 
+    const MAILER_URL = "https://atlas-receipt-mailer.atlas-academy-manvik.workers.dev";
+    async function sendAutoReceiptEmail(rec) {
+      if (!rec || !rec.customerEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rec.customerEmail)) return { ok: false, skipped: true };
+      try {
+        const res = await fetch(MAILER_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(rec)
+        });
+        const d = await res.json().catch(() => ({}));
+        return { ok: Boolean(res.ok && d?.ok), error: d?.error || "" };
+      } catch (e) {
+        return { ok: false, error: "Network error" };
+      }
+    }
+
     function finishGrantAndReceipt(paymentId, method, statusLabel) {
       const custName = (document.getElementById("custName").value || "Atlas Academy Student").trim();
       const custEmail = (document.getElementById("custEmail").value || "").trim();
@@ -449,13 +465,27 @@
       if (openBtn) openBtn.href = openUrl;
       document.getElementById("successCard").style.display = "block";
       document.getElementById("sucTitle").textContent = (statusLabel === "PAID & GRANTED" || statusLabel === "VERIFIED & GRANTED")
-        ? "🎉 Payment Verified — Opening Your Course!"
-        : "🎉 Course Unlocked Immediately! Opening in 2s...";
-      document.getElementById("sucMeta").innerHTML = `Receipt: <strong>${lastReceipt.receiptNo}</strong> • Item: <strong>${course}</strong> • Amount: <strong>₹${amount}</strong> • Ref: <span class="mono">${paymentId}</span>`;
+        ? "🎉 Payment Verified — Sending E-Receipt & Opening Course!"
+        : "🎉 Course Unlocked! Sending E-Receipt & Opening...";
+      const metaEl = document.getElementById("sucMeta");
+      metaEl.innerHTML = `Receipt: <strong>${lastReceipt.receiptNo}</strong> • Item: <strong>${course}</strong> • Amount: <strong>₹${amount}</strong> • Ref: <span class="mono">${paymentId}</span><div id="autoMailStatus" style="margin-top:6px;color:#67e8f9;font-weight:700">📧 Sending E-Receipt from ${EMAIL} to ${custEmail || "your email"}...</div>`;
       updateGmail();
-      if (shouldUnlock) {
-        setTimeout(() => { location.href = openUrl; }, 1800);
-      }
+
+      sendAutoReceiptEmail(lastReceipt).then(res => {
+        const ms = document.getElementById("autoMailStatus");
+        if (ms) {
+          if (res.ok) {
+            ms.style.color = "#34d399";
+            ms.textContent = `✅ E-Receipt sent automatically from ${EMAIL} to ${custEmail}!`;
+          } else {
+            ms.style.color = "#fde68a";
+            ms.textContent = `ℹ️ Auto-email pending setup — click "Send E-Receipt via Gmail" below or Download PNG.`;
+          }
+        }
+        if (shouldUnlock) {
+          setTimeout(() => { location.href = openUrl; }, res.ok ? 1800 : 3200);
+        }
+      });
       return lastReceipt;
     }
 
