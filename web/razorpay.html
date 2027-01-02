@@ -251,18 +251,18 @@
       <div style="margin-top:12px">
         <input type="text" id="custName" placeholder="Your Full Name (for E-Receipt & access)" />
         <input type="email" id="custEmail" placeholder="Your Email (to receive E-Receipt copy)" />
-        <input type="text" id="custRef" placeholder="12-digit UTR / Razorpay Payment ID after paying" />
-        <button type="button" class="btn btn-rzp" id="claimUpiBtn" style="background:linear-gradient(135deg,#059669,#10b981); margin-bottom:8px">✅ I Paid via UPI — Generate E-Receipt &amp; Request Access</button>
+        <input type="text" id="custRef" placeholder="12-digit UPI UTR (e.g. 401234567890) or Razorpay Payment ID" />
+        <button type="button" class="btn btn-rzp" id="claimUpiBtn" style="background:linear-gradient(135deg,#059669,#10b981); margin-bottom:8px">✅ Submit UTR &amp; Open Course Immediately</button>
         <a id="gmailBtn" class="btn btn-gmail" target="_blank" rel="noopener">📧 Send E-Receipt / Confirm via Gmail</a>
       </div>
 
-      <!-- Instant Access Granted & E-Receipt Card (shown after verified Razorpay payment or UTR claim) -->
+      <!-- Instant Access Granted & E-Receipt Card (shown after verified Razorpay payment or valid UTR) -->
       <div class="panel" id="successCard" style="display:none; border-color:#10b981; background:rgba(16,185,129,0.12); margin-top:14px">
         <strong style="font-size:16px; color:#34d399" id="sucTitle">🎉 Payment Verified — Access Granted Automatically!</strong>
         <div id="sucMeta" style="font-size:12.5px; color:#e2e8f0; margin:6px 0 10px"></div>
         <div class="row" style="gap:8px">
           <button type="button" class="btn btn-sec" id="dlRecBtn" style="flex:1; background:#065f46; border-color:#10b981">⬇ Download E-Receipt (PNG)</button>
-          <a href="index.html" class="btn btn-rzp" style="flex:1; padding:10px 12px; font-size:13px">🚀 Open Unlocked Atlas Academy</a>
+          <a href="index.html" id="openUnlockedBtn" class="btn btn-rzp" style="flex:1; padding:10px 12px; font-size:13px">🚀 Open Course Now &rarr;</a>
         </div>
       </div>
 
@@ -433,8 +433,8 @@
     function finishGrantAndReceipt(paymentId, method, statusLabel) {
       const custName = (document.getElementById("custName").value || "Atlas Academy Student").trim();
       const custEmail = (document.getElementById("custEmail").value || "").trim();
-      const isVerified = statusLabel === "PAID & GRANTED" || statusLabel === "VERIFIED & GRANTED";
-      lastReceipt = isVerified
+      const shouldUnlock = statusLabel === "PAID & GRANTED" || statusLabel === "VERIFIED & GRANTED" || statusLabel === "UNLOCKED — VERIFY UTR";
+      lastReceipt = shouldUnlock
         ? window.AtlasReceipts.grantAccess({
             itemId, itemTitle: course, itemType, amountINR: amount,
             paymentId, method, customerName: custName, customerEmail: custEmail, status: statusLabel
@@ -443,24 +443,31 @@
             itemId, itemTitle: course, itemType, amountINR: amount,
             paymentId, method, customerName: custName, customerEmail: custEmail
           });
+      const openUrl = `index.html?view=courses&unlockOpen=${encodeURIComponent(itemId)}`;
+      const openBtn = document.getElementById("openUnlockedBtn");
+      if (openBtn) openBtn.href = openUrl;
       document.getElementById("successCard").style.display = "block";
-      document.getElementById("sucTitle").textContent = isVerified
-        ? "🎉 Payment Verified — Access Granted Automatically!"
-        : "⏳ Payment Submitted — Send Receipt via Gmail for Verification";
+      document.getElementById("sucTitle").textContent = (statusLabel === "PAID & GRANTED" || statusLabel === "VERIFIED & GRANTED")
+        ? "🎉 Payment Verified — Opening Your Course!"
+        : "🎉 Course Unlocked Immediately! Opening in 2s...";
       document.getElementById("sucMeta").innerHTML = `Receipt: <strong>${lastReceipt.receiptNo}</strong> • Item: <strong>${course}</strong> • Amount: <strong>₹${amount}</strong> • Ref: <span class="mono">${paymentId}</span>`;
       updateGmail();
+      if (shouldUnlock) {
+        setTimeout(() => { location.href = openUrl; }, 1800);
+      }
       return lastReceipt;
     }
 
     document.getElementById("claimUpiBtn").addEventListener("click", () => {
-      const utr = (document.getElementById("custRef").value || "").trim();
-      if (utr.length < 6) {
-        showToast("Please paste your UPI / UTR Transaction Reference ID first!");
+      const utr = (document.getElementById("custRef").value || "").trim().replace(/\s+/g, "");
+      const validUtr = /^\d{12}$/.test(utr) || /^pay_[A-Za-z0-9]{8,}$/.test(utr);
+      if (!validUtr) {
+        showToast("Enter a valid 12-digit UPI UTR (or Razorpay pay_ ID)!");
         document.getElementById("custRef").focus();
         return;
       }
-      const rec = finishGrantAndReceipt(utr, "UPI (7005695397@axl)", "UPI SUBMITTED — VERIFY");
-      showToast("Receipt " + rec.receiptNo + " generated! Send copy via Gmail.");
+      const rec = finishGrantAndReceipt(utr, "UPI (7005695397@axl)", "UNLOCKED — VERIFY UTR");
+      showToast("Unlocked! Receipt " + rec.receiptNo + " — opening course...");
     });
 
     document.getElementById("dlRecBtn").addEventListener("click", () => {

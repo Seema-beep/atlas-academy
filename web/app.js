@@ -158,7 +158,7 @@
     } catch (_) {}
     state = mergeState(local);
 
-    if (location.protocol.startsWith("http")) {
+    if (location.protocol.startsWith("http") && /^(localhost|127\.0\.0\.1)$/i.test(location.hostname)) {
       try {
         const res = await fetch("/api/state", { cache: "no-store" });
         if (res.ok) {
@@ -1668,10 +1668,13 @@
     window.addEventListener("atlas-navigate", e => {
       if (e.detail && e.detail.view) navigate(e.detail.view, e.detail);
     });
-    navigate("dashboard");
+    const bootParams = new URLSearchParams(location.search);
+    const bootView = bootParams.get("view") || "dashboard";
+    const returningUnlock = !!bootParams.get("unlockOpen");
+    navigate(VIEW_TITLES[bootView] ? bootView : "dashboard");
     syncPomoUI();
     if (window.AtlasUltimate) window.AtlasUltimate.mountKaajiDock(navigate);
-    if (window.AtlasAuth) {
+    if (window.AtlasAuth && !returningUnlock) {
       window.AtlasAuth.init({
         state,
         onSave: scheduleSave,
@@ -1681,7 +1684,7 @@
           if (currentView === "dashboard") renderDashboard(document.getElementById("content"));
         }
       });
-    } else if (!state.studentName && !state.askedName) {
+    } else if (!state.studentName && !state.askedName && !returningUnlock) {
       setTimeout(() => promptStudentName(true), 450);
     }
   }

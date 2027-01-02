@@ -1839,6 +1839,27 @@ window.AtlasStudio = (() => {
         renderCourses(container, { state, onSave, onNavigate, openModal, toast });
       });
     });
+
+    // Auto-open newly unlocked course / masterclass / receipts straight after UTR or Razorpay!
+    const urlP = new URLSearchParams(location.search);
+    const unlockId = urlP.get("unlockOpen");
+    if (unlockId) {
+      urlP.delete("unlockOpen");
+      const cleanQ = urlP.toString();
+      history.replaceState(null, "", location.pathname + (cleanQ ? "?" + cleanQ : ""));
+      setTimeout(() => {
+        window.AtlasFamous?.celebrate?.(75);
+        if (window.ATLAS_WINTER_COURSE && window.ATLAS_WINTER_COURSE.id === unlockId) {
+          openPaidPreview(window.ATLAS_WINTER_COURSE);
+        } else {
+          const r49 = (window.ATLAS_RUPEE49_COURSES || []).find(x => x.id === unlockId);
+          if (r49) { openPaidPreview(r49); return; }
+          const mc = (window.ATLAS_PAID_COURSES || []).find(x => x.id === unlockId && x.isLiveMasterclass);
+          if (mc) { openLiveMasterclassModal(mc); return; }
+          window.AtlasReceipts?.openMyReceipts?.(openModal);
+        }
+      }, 150);
+    }
   }
 
   /* -------------------------------------------------------------------
