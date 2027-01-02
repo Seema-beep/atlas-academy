@@ -506,7 +506,8 @@
           if (fbRecaptcha) { try { fbRecaptcha.clear(); } catch (_) {} fbRecaptcha = null; }
           const recHost = portal.querySelector("#atlasRecaptchaWrap");
           recHost.innerHTML = `<div id="atlasRecaptchaBox"></div>`;
-          fbRecaptcha = new window.firebase.auth.RecaptchaVerifier("atlasRecaptchaBox", { size: "invisible" }, auth);
+          // Compat SDK signature: new RecaptchaVerifier(containerId, parameters) — never pass `auth` as 3rd arg!
+          fbRecaptcha = new window.firebase.auth.RecaptchaVerifier("atlasRecaptchaBox", { size: "invisible" });
           await fbRecaptcha.render();
           fbConfirmation = await auth.signInWithPhoneNumber(phone, fbRecaptcha);
           otpState = {
@@ -534,7 +535,7 @@
           } else if (code === "auth/captcha-check-failed") {
             setErr("reCAPTCHA verification failed — disable strict ad-blockers for this page or try again.");
           } else if (code === "auth/billing-not-enabled") {
-            setErr("Firebase requires the Blaze plan (or configured test phone numbers) to send real carrier SMS OTPs.");
+            setErr("Firebase requires the Blaze plan (pay-as-you-go; first 10 SMS/day free) OR configured Test Phone Numbers in Firebase Console to send carrier SMS OTPs.");
           } else if (code === "auth/quota-exceeded") {
             setErr("Daily SMS quota reached (new Firebase projects allow 10 SMS/day on Spark until billing is linked).");
           } else if (code === "auth/too-many-requests") {
