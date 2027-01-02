@@ -249,10 +249,11 @@
 
       <!-- Customer Info & Instant E-Receipt / Access Grant -->
       <div style="margin-top:12px">
-        <input type="text" id="custName" placeholder="Your Full Name (for E-Receipt & access)" />
-        <input type="email" id="custEmail" placeholder="Your Email (to receive E-Receipt copy)" />
-        <input type="text" id="custRef" placeholder="12-digit UPI UTR (e.g. 401234567890) or Razorpay Payment ID" />
-        <button type="button" class="btn btn-rzp" id="claimUpiBtn" style="background:linear-gradient(135deg,#059669,#10b981); margin-bottom:8px">✅ Submit UTR &amp; Open Course Immediately</button>
+        <input type="text" id="custName" placeholder="Your Full Name (required for E-Receipt & audit)" required />
+        <input type="email" id="custEmail" placeholder="Your Email Address (required for E-Receipt copy)" required />
+        <input type="text" id="custRef" placeholder="Exact 12-digit UPI UTR (e.g. 401234567890) or Razorpay pay_ ID" required />
+        <button type="button" class="btn btn-rzp" id="claimUpiBtn" style="background:linear-gradient(135deg,#059669,#10b981); margin-bottom:8px">✅ Submit Verified Details &amp; Open Course Immediately</button>
+        <div style="font-size:11px; color:#94a3b8; margin-bottom:8px; text-align:center">Every UTR is logged against your Name, Email &amp; Receipt for manual bank audit by Atlas Academy.</div>
         <a id="gmailBtn" class="btn btn-gmail" target="_blank" rel="noopener">📧 Send E-Receipt / Confirm via Gmail</a>
       </div>
 
@@ -459,15 +460,29 @@
     }
 
     document.getElementById("claimUpiBtn").addEventListener("click", () => {
+      const custName = (document.getElementById("custName").value || "").trim();
+      const custEmail = (document.getElementById("custEmail").value || "").trim();
       const utr = (document.getElementById("custRef").value || "").trim().replace(/\s+/g, "");
-      const validUtr = /^\d{12}$/.test(utr) || /^pay_[A-Za-z0-9]{8,}$/.test(utr);
-      if (!validUtr) {
-        showToast("Enter a valid 12-digit UPI UTR (or Razorpay pay_ ID)!");
+      if (custName.length < 2) {
+        showToast("Please enter your Full Name first (required for receipt audit)!");
+        document.getElementById("custName").focus();
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(custEmail)) {
+        showToast("Please enter a valid Email Address for your E-Receipt!");
+        document.getElementById("custEmail").focus();
+        return;
+      }
+      const isRzpId = /^pay_[A-Za-z0-9]{8,}$/.test(utr);
+      const is12Utr = /^\d{12}$/.test(utr);
+      const isFakeSeq = /^(\d)\1{11}$/.test(utr) || utr === "123456789012" || utr === "012345678901" || utr === "987654321098";
+      if ((!is12Utr && !isRzpId) || isFakeSeq) {
+        showToast("Enter your real 12-digit UPI UTR from your payment app (not a sample/repeated number)!");
         document.getElementById("custRef").focus();
         return;
       }
       const rec = finishGrantAndReceipt(utr, "UPI (7005695397@axl)", "UNLOCKED — VERIFY UTR");
-      showToast("Unlocked! Receipt " + rec.receiptNo + " — opening course...");
+      showToast("Unlocked! Receipt " + rec.receiptNo + " recorded for audit — opening course...");
     });
 
     document.getElementById("dlRecBtn").addEventListener("click", () => {
