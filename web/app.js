@@ -308,6 +308,7 @@
     global: "Global Campus — Classroom, Exchange, Journal, Conferences, Quiz League & Mentors",
     ventures: "Ventures & MUN — Startup, Patent, Incubator, Debate, Model UN & Career Sims",
     campusops: "School Ops — Portal, Attendance, Analytics, Teacher Academy & Accreditation",
+    access: "Atlas Global Access — Languages, Curricula, Translation, Time-Zones & Accessibility",
     library: "Subjects & Lessons",
     courses: "Courses & Pro Masterclasses",
     explore: "EXPLORE COURSES — Public Marketplace",
@@ -525,6 +526,12 @@
           onXP: (amt, key, silent) => awardXP(amt, key, silent),
           toast,
           initialTab: opts.opsTab || "portal"
+        });
+        break;
+      case "access":
+        window.AtlasAccess?.render(content, {
+          onNavigate: navigate,
+          toast
         });
         break;
       case "games":
