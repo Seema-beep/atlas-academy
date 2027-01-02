@@ -176,7 +176,11 @@
             </div>
           </div>
           <div class="dir-crest-card">
-            <div class="dir-monogram">MT</div>
+            <div style="width:136px;height:136px;margin:0 auto 14px;border-radius:50%;padding:4px;background:linear-gradient(135deg,#fde047 0%,#f59e0b 52%,#38bdf8 100%);box-shadow:0 0 0 5px rgba(253,224,71,0.18),0 14px 30px rgba(0,0,0,0.42)">
+              <div style="width:100%;height:100%;border-radius:50%;overflow:hidden;background:#e0f7fa">
+                <img src="./assets/manvik-talukdar.jpg?v=74" alt="Manvik Talukdar — Director &amp; Founder of Atlas Academy" style="width:100%;height:100%;object-fit:cover;object-position:center 28%;transform:scale(1.12);display:block" />
+              </div>
+            </div>
             <div class="dir-crest-name">Manvik Talukdar</div>
             <div class="dir-crest-role">Director &amp; Founder</div>
             <div class="dir-crest-org">World of Manvik • The ManvikVerse</div>
