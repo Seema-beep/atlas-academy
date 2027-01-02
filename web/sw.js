@@ -1,4 +1,4 @@
-const CACHE = "atlas-academy-v40";
+const CACHE = "atlas-academy-v41";
 const ASSETS = [
   "./",
   "./index.html",
@@ -13,6 +13,7 @@ const ASSETS = [
   "./famous-upgrade.js",
   "./v40-worldclass.js",
   "./teachers-run.js",
+  "./ncert-hub.js",
   "./app.js",
   "./director.js",
   "./ultimate.js",
@@ -41,7 +42,8 @@ const ASSETS = [
   "./data/expansion-4.js",
   "./data/expansion-5.js",
   "./data/expansion-6.js",
-  "./data/courses.js"
+  "./data/courses.js",
+  "./data/ncert.js"
 ];
 
 self.addEventListener("install", (e) => {

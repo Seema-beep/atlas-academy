@@ -299,6 +299,7 @@
     dashboard: "Home Hub",
     library: "Subjects & Lessons",
     courses: "Courses & Pro Masterclasses",
+    ncert: "NCERT Class 6–10 Hub (ncert.nic.in)",
     teachers: "Teachers' Course Run — Coming Soon",
     videos: "AI Interactive Video Studio",
     ppt: "Notes-Ready Slides & PPT Decks",
@@ -342,6 +343,16 @@
           state,
           onSave: scheduleSave,
           onNavigate: navigate,
+          openModal: openInfoModal,
+          toast
+        });
+        break;
+      case "ncert":
+        window.AtlasNCERT?.render(content, {
+          state,
+          onSave: scheduleSave,
+          onNavigate: navigate,
+          onXP: (amt, key, silent) => awardXP(amt, key, silent),
           openModal: openInfoModal,
           toast
         });
@@ -1521,6 +1532,12 @@
       icon: "⚛", title: `${el[2]} (${el[1]}) — #${el[0]}`, sub: `Element • ${window.ATLAS_ELEMENT_CATS[el[4]]} • ${el[3]} u`,
       run: () => window.AtlasLabs.inspectElement(el, openInfoModal)
     }));
+    (window.ATLAS_NCERT || []).forEach(c => c.chapters.forEach(ch => items.push({
+      icon: "📗",
+      title: `NCERT Class ${c.cls} Ch ${ch.n}: ${ch.title}`,
+      sub: `${c.subject} • ${c.book} — Watch Animated Video`,
+      run: () => navigate("videos", { videoObj: window.AtlasNCERT?.buildNCERTVideo(c, ch) })
+    })));
     return items;
   }
 

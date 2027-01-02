@@ -1430,6 +1430,16 @@ window.AtlasStudio = (() => {
         </div>
       </div>
 
+      <!-- 📗 OFFICIAL NCERT CLASS 6–10 BANNER -->
+      <div class="card mb-2" style="background:linear-gradient(125deg,rgba(16,185,129,0.2),rgba(6,182,212,0.14)); border:1.5px solid rgba(52,211,153,0.5); padding:16px 20px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px">
+        <div>
+          <span class="chip success" style="margin-bottom:4px">FREE • OFFICIAL ncert.nic.in SYLLABUS</span>
+          <h3 style="margin:2px 0">📗 NCERT Class 6–10 Courses (Maths &amp; Science)</h3>
+          <div class="muted" style="font-size:12.5px">10 complete courses • <strong>127 exact syllabus chapters</strong> (<em>Ganita Prakash</em>, <em>Curiosity</em> &amp; Rationalized 9–10) — each with a chapter-exact <strong>Animated 3D Kaaji Video!</strong></div>
+        </div>
+        <button class="btn btn-success btn-sm" id="openNcertHubBtn">📗 Open NCERT Class 6–10 Hub &rarr;</button>
+      </div>
+
       <!-- ₹49 Courses Section -->
       <div class="row-between mb-1">
         <h2>💎 Special ₹49 Starter Packs <span class="chip success" style="margin-left:8px">${window.ATLAS_RUPEE49_COURSES.length} Packs • ₹49 Each</span></h2>
@@ -1973,6 +1983,9 @@ window.AtlasStudio = (() => {
 
     container.querySelector("#launchFreeReviewBtn")?.addEventListener("click", () => {
       window.AtlasReceipts?.openFreeReviewModal?.(openModal, toast, state);
+    });
+    container.querySelector("#openNcertHubBtn")?.addEventListener("click", () => {
+      onNavigate("ncert");
     });
     container.querySelector("#openMyReceiptsBtn")?.addEventListener("click", () => {
       window.AtlasReceipts?.openMyReceipts?.(openModal);

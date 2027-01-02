@@ -13,7 +13,13 @@
     { id: "pyramid", name: "Great Pyramid of Giza", country: "Giza, Egypt 🇪🇬", year: "~2560 BCE", color: "#f59e0b", fact: "Built from ~2.3 million stone blocks aligned with remarkable accuracy to true north." },
     { id: "colosseum", name: "Roman Colosseum", country: "Rome, Italy 🇮🇹", year: "80 CE", color: "#fb7185", fact: "Elliptical amphitheater using Roman arches & concrete to seat 50,000+ spectators efficiently." },
     { id: "burj", name: "Burj Khalifa", country: "Dubai, UAE 🇦🇪", year: "2010", color: "#67e8f9", fact: "World's tallest skyscraper (828 m); its stepped Y-shaped setbacks confuse swirling wind vortices!" },
-    { id: "liberty", name: "Statue of Liberty", country: "New York, USA 🇺🇸", year: "1886", color: "#34d399", fact: "Copper skin (~2.4 mm thick) oxidized green into a protective patina atop an iron skeleton by Eiffel." }
+    { id: "liberty", name: "Statue of Liberty", country: "New York, USA 🇺🇸", year: "1886", color: "#34d399", fact: "Copper skin (~2.4 mm thick) oxidized green into a protective patina atop an iron skeleton by Eiffel." },
+    { id: "indiagate", name: "India Gate", country: "New Delhi, India 🇮🇳", year: "1931", color: "#fb923c", fact: "42 m Bharatpur sandstone triumphal arch along Kartavya Path honoring soldiers of the British Indian Army." },
+    { id: "bigben", name: "Big Ben (Elizabeth Tower)", country: "London, UK 🇬🇧", year: "1859", color: "#a78bfa", fact: "96 m Gothic Revival clock tower whose 4 illuminated dials measure 7 m wide; tuned with pennies on the pendulum!" },
+    { id: "opera", name: "Sydney Opera House", country: "Sydney, Australia 🇦🇺", year: "1973", color: "#38bdf8", fact: "Jørn Utzon's iconic interlocking spherical roof shells are clad in over 1 million self-cleaning glossy tiles." },
+    { id: "pisa", name: "Leaning Tower of Pisa", country: "Pisa, Italy 🇮🇹", year: "1173–1372", color: "#facc15", fact: "Soft alluvial soil caused its iconic ~3.97° tilt; engineers stabilized its center of gravity to stand safely for centuries." },
+    { id: "christ", name: "Christ the Redeemer", country: "Rio de Janeiro, Brazil 🇧🇷", year: "1931", color: "#6ee7b7", fact: "30 m Art Deco statue with a 28 m arm span crafted from reinforced concrete and millions of soapstone mosaic tiles." },
+    { id: "greatwall", name: "Great Wall Watchtower", country: "China 🇨🇳", year: "220 BCE–1644 CE", color: "#f87171", fact: "Stretches over 21,000 km with stone signal towers that sent smoke/fire messages across mountain ridges!" }
   ];
 
   function draw3DMonument(ctx, W, H, id, t, col) {
@@ -118,6 +124,98 @@
           seg([0, y1, 0], p1, col + "88", 1.6);
         }
       }
+    } else if (id === "indiagate") {
+      // India Gate triumphal arch + twin piers + stepped cornice
+      const box = (x1, x2, y1, y2, z1, z2, c, lw = 2.4) => {
+        const v = [[x1,y1,z1],[x2,y1,z1],[x2,y2,z1],[x1,y2,z1],[x1,y1,z2],[x2,y1,z2],[x2,y2,z2],[x1,y2,z2]];
+        [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]].forEach(([a,b]) => seg(v[a], v[b], c, lw));
+      };
+      box(-74, -26, -24, 68, -22, 22, col, 2.3);
+      box(26, 74, -24, 68, -22, 22, col, 2.3);
+      box(-82, 82, -78, -24, -24, 24, "#fde047", 2.5);
+      box(-90, 90, -96, -78, -28, 28, "#fb923c", 2.2);
+      box(-46, 46, -112, -96, -18, 18, "#fff", 2);
+      // Central arch curve
+      for (let z of [-22, 22]) {
+        for (let s = 0; s < 14; s++) {
+          const a1 = (s / 14) * Math.PI, a2 = ((s + 1) / 14) * Math.PI;
+          seg([Math.cos(a1) * 26, 12 - Math.sin(a1) * 34, z], [Math.cos(a2) * 26, 12 - Math.sin(a2) * 34, z], "#fde047", 2.2);
+        }
+      }
+    } else if (id === "bigben") {
+      // Elizabeth Tower (Big Ben) shaft + glowing clock faces + Gothic spire
+      const box = (r, y1, y2, c, lw = 2.2) => {
+        const b = [[-r,y2,-r],[r,y2,-r],[r,y2,r],[-r,y2,r]];
+        const tp = [[-r,y1,-r],[r,y1,-r],[r,y1,r],[-r,y1,r]];
+        for (let i = 0; i < 4; i++) { seg(b[i], b[(i+1)%4], c, lw); seg(tp[i], tp[(i+1)%4], c, lw); seg(b[i], tp[i], c, lw); }
+      };
+      box(28, -42, 68, col, 2.2);
+      box(34, -84, -42, "#fde047", 2.6);
+      const b34 = [[-34,-84,-34],[34,-84,-34],[34,-84,34],[-34,-84,34]];
+      b34.forEach(p => seg(p, [0, -148, 0], "#a78bfa", 2.4));
+      [[0,-63,35],[0,-63,-35],[35,-63,0],[-35,-63,0]].forEach(([fx,fy,fz]) => {
+        const cp = proj(fx, fy, fz);
+        ctx.fillStyle = "#fef08a"; ctx.beginPath(); ctx.arc(cp.x, cp.y, 12 * cp.s, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(cp.x, cp.y); ctx.lineTo(cp.x + Math.cos(t * 2) * 8 * cp.s, cp.y + Math.sin(t * 2) * 8 * cp.s); ctx.stroke();
+      });
+    } else if (id === "opera") {
+      // Sydney Opera House interlocking curved sails on podium
+      seg([-118, 62, -46], [118, 62, -46], "#e2e8f0", 2.6);
+      seg([-118, 62, 46], [118, 62, 46], "#e2e8f0", 2.6);
+      seg([-118, 62, -46], [-118, 62, 46], "#e2e8f0", 2.4);
+      seg([118, 62, -46], [118, 62, 46], "#e2e8f0", 2.4);
+      const sails = [[-76, 52, 88], [-34, 42, 72], [8, 60, 108], [52, 46, 82], [88, 30, 56]];
+      sails.forEach(([sx, span, h], idx) => {
+        for (let rib = -2; rib <= 2; rib++) {
+          const z = rib * 13;
+          let prev = null;
+          for (let s = 0; s <= 10; s++) {
+            const f = s / 10;
+            const cur = [sx + (f - 0.5) * span, 62 - Math.sin(f * Math.PI * 0.85) * h * (1 - Math.abs(rib) * 0.14), z];
+            if (prev) seg(prev, cur, idx % 2 === 0 ? "#e0f2fe" : "#38bdf8", 2.1);
+            prev = cur;
+          }
+        }
+      });
+    } else if (id === "pisa") {
+      // Leaning Tower of Pisa tilted cylindrical colonnade tiers
+      const tilt = 0.16;
+      for (let tier = 0; tier < 7; tier++) {
+        const y = 68 - tier * 24;
+        const ox = (68 - y) * tilt;
+        const rad = tier === 6 ? 24 : 34;
+        for (let s = 0; s < 14; s++) {
+          const a1 = (s / 14) * Math.PI * 2, a2 = ((s + 1) / 14) * Math.PI * 2;
+          const p1 = [ox + Math.cos(a1) * rad, y, Math.sin(a1) * rad];
+          const p2 = [ox + Math.cos(a2) * rad, y, Math.sin(a2) * rad];
+          seg(p1, p2, tier === 6 ? "#fde047" : col, 1.9);
+          if (tier < 6) seg(p1, [ox + tilt * 24 + Math.cos(a1) * rad, y - 24, Math.sin(a1) * rad], "#fef9c388", 1.2);
+        }
+      }
+    } else if (id === "christ") {
+      // Christ the Redeemer on Corcovado pedestal with wide arms
+      const ped = [[-26,68,-26],[26,68,-26],[26,68,26],[-26,68,26]];
+      const top = [[-22,12,-22],[22,12,-22],[22,12,22],[-22,12,22]];
+      for (let i = 0; i < 4; i++) { seg(ped[i], ped[(i+1)%4], "#94a3b8", 2.2); seg(top[i], top[(i+1)%4], "#94a3b8", 2.2); seg(ped[i], top[i], "#94a3b8", 2); }
+      seg([0, 12, 0], [0, -86, 0], "#e2e8f0", 9);
+      seg([-92, -62, 0], [92, -62, 0], col, 6.5);
+      const hd = proj(0, -102, 0);
+      ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(hd.x, hd.y, 11 * hd.s, 0, Math.PI * 2); ctx.fill();
+    } else if (id === "greatwall") {
+      // Stepped Great Wall watchtower + flanking mountain wall segments
+      const b = [[-36,68,-30],[36,68,-30],[36,68,30],[-36,68,30]];
+      const tp = [[-30,-22,-26],[30,-22,-26],[30,-22,26],[-30,-22,26]];
+      for (let i = 0; i < 4; i++) { seg(b[i], b[(i+1)%4], col, 2.5); seg(tp[i], tp[(i+1)%4], "#fde047", 2.5); seg(b[i], tp[i], col, 2.4); }
+      for (let c = -2; c <= 2; c += 2) {
+        seg([c * 11, -22, 26], [c * 11, -36, 26], "#fde047", 3);
+        seg([c * 11, -22, -26], [c * 11, -36, -26], "#fde047", 3);
+      }
+      // Flanking wall ridges
+      seg([-34, 18, 0], [-116, 48, -28], col, 4);
+      seg([34, 18, 0], [116, -6, 26], col, 4);
+      seg([-34, 68, 0], [-116, 68, -28], "#fb7185", 2.2);
+      seg([34, 68, 0], [116, 56, 26], "#fb7185", 2.2);
     } else {
       // Statue of Liberty pedestal + figure + glowing torch
       const ped = [[-38, 68, -38], [38, 68, -38], [38, 68, 38], [-38, 68, 38]];
@@ -144,7 +242,7 @@
         name: "3D World Monuments",
         tag: "Architecture",
         color: "#f472b6",
-        desc: "Spin real-time 3D models of the Taj Mahal, Eiffel Tower, Giza Pyramid, Colosseum & more!"
+        desc: "Spin real-time 3D models of 12 world wonders: Taj Mahal, India Gate, Eiffel Tower, Giza, Big Ben, Sydney Opera & more!"
       });
     }
 
@@ -156,8 +254,8 @@
         <div class="view-header">
           <div>
             <button class="btn btn-sm btn-ghost mb-1" id="labBackBtn">&larr; All Labs</button>
-            <h1 class="view-title">🏛️ Floating 3D World Monuments</h1>
-            <p class="view-sub">Explore iconic world wonders rendered live in spinning 3D perspective — with history &amp; engineering facts!</p>
+            <h1 class="view-title">🏛️ Floating 3D World Monuments (${MONUMENTS.length} Wonders)</h1>
+            <p class="view-sub">Explore ${MONUMENTS.length} iconic world wonders rendered live in spinning 3D perspective — with history &amp; engineering facts!</p>
           </div>
         </div>
         <div class="lab-grid-layout">
@@ -218,7 +316,7 @@
     const w = document.createElement("div");
     w.id = "floatMonWidget";
     w.className = "float-mon-widget";
-    w.title = "Floating 3D Monument — Click to explore all 6 wonders!";
+    w.title = `Floating 3D Monument — Click to explore all ${MONUMENTS.length} wonders!`;
     w.innerHTML = `<canvas id="fmMiniCanvas" width="110" height="90"></canvas><div class="fm-label" id="fmMiniLabel">Taj Mahal</div>`;
     document.body.appendChild(w);
 
