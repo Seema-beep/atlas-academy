@@ -46,6 +46,27 @@
     return `AA-REC-${ymd}-${rand}`;
   }
 
+  const STARTER_COURSE_IDS = [
+    "winter-rs1-special",
+    "r49-ai-coding",
+    "r49-math-sprint",
+    "r49-science-lab",
+    "r49-english-comm",
+    "r49-abacus-anzan",
+    "r49-space-rockets",
+    "r49-startup-money",
+    "r49-memory-focus"
+  ];
+  const PRO_COURSE_IDS = [
+    "pro-fullstack-ai",
+    "pro-calc-ml",
+    "pro-physics-robotics",
+    "pro-quantum-ai",
+    "pro-data-python",
+    "pro-creator-brand",
+    "olympiad-pack-699"
+  ];
+
   function grantAccess({ itemId, itemTitle, itemType = "course", amountINR = 0, paymentId = "", method = "Razorpay", customerName = "", customerEmail = "", status = "PAID & GRANTED" }) {
     const ent = loadEnt();
     if (itemType === "sub") {
@@ -53,12 +74,12 @@
       if (!ent.subHistory.includes(itemId)) ent.subHistory.push(itemId);
       // Higher tiers unlock all ₹49 + Winter courses automatically!
       if (["sub-plus", "sub-pro", "sub-school"].includes(itemId)) {
-        ["winter-rs1-special", "r49-ai-coding", "r49-math-sprint", "r49-science-lab", "r49-english-comm"].forEach(cid => {
+        STARTER_COURSE_IDS.forEach(cid => {
           if (!ent.courses.includes(cid)) ent.courses.push(cid);
         });
       }
       if (["sub-pro", "sub-school"].includes(itemId)) {
-        ["pro-fullstack-ai", "pro-calc-ml", "pro-physics-robotics", "olympiad-pack-699"].forEach(cid => {
+        PRO_COURSE_IDS.forEach(cid => {
           if (!ent.courses.includes(cid)) ent.courses.push(cid);
         });
       }
@@ -119,12 +140,10 @@
     if (ent.activeSub === itemId) return true;
     if (ent.courses.includes(itemId)) return true;
     // Active paid subscriptions automatically unlock all starter packs!
-    if (["sub-plus", "sub-pro", "sub-school"].includes(ent.activeSub) &&
-        ["winter-rs1-special", "r49-ai-coding", "r49-math-sprint", "r49-science-lab", "r49-english-comm"].includes(itemId)) {
+    if (["sub-plus", "sub-pro", "sub-school"].includes(ent.activeSub) && STARTER_COURSE_IDS.includes(itemId)) {
       return true;
     }
-    if (["sub-pro", "sub-school"].includes(ent.activeSub) &&
-        ["pro-fullstack-ai", "pro-calc-ml", "pro-physics-robotics", "olympiad-pack-699"].includes(itemId)) {
+    if (["sub-pro", "sub-school"].includes(ent.activeSub) && PRO_COURSE_IDS.includes(itemId)) {
       return true;
     }
     return false;

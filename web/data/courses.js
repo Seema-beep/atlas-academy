@@ -335,10 +335,94 @@ window.ATLAS_RUPEE49_COURSES = [
       { title: "Email, Pitch & Interview Mastery", free: false, duration: "11 min", body: "Real templates for writing crisp professional messages that get replies." },
       { title: "Final Presentation Challenge + Certificate", free: false, duration: "12 min", body: "Deliver a 2-minute summary using our PPT decks and unlock your certificate!" }
     ]
+  },
+  {
+    id: "r49-abacus-anzan",
+    title: "Abacus & Flash Anzan Pro (L1–L8)",
+    icon: "🧮",
+    color: "#eab308",
+    price: 49,
+    duration: "4 Weeks • 8 Full Modules",
+    badge: "NEW",
+    desc: "Go from Soroban bead basics (Level 1) to Small/Big Friends, multiplication, division & Level 8 mental Flash Anzan!",
+    highlights: ["2 FREE preview modules + animated video", "8 Full Modules (Levels 1–8)", "Competition speed drills + certificate"],
+    modules: [
+      { title: "Level 1–2: Soroban Rods & Direct Speed Moves", free: true, duration: "6 min • Free Video", body: "Master the Heaven bead (5) and 4 Earth beads (1 each), left-to-right reading, and crisp pinch finger technique.", formula: "Digit 7 = Heaven (5) + 2 Earth (1+1)", videoTopic: "Abacus Soroban Bead Basics and Direct Moves" },
+      { title: "Level 3: Small Friends (5-Complements) Fast Drills", free: true, duration: "7 min • Free Video", body: "Pairs summing to 5 unlock seamless rod moves: +4 = +5 − 1, +3 = +5 − 2, +2 = +5 − 3, +1 = +5 − 4!", formula: "+4 = +5 − 1   |   +3 = +5 − 2   |   −4 = −5 + 1", videoTopic: "Abacus Small Friends 5-Complements" },
+      { title: "Level 4: Big Friends (10-Complements) Carry", free: false, duration: "10 min", body: "Train instant carries and borrows across tens, hundreds, and thousands rods." },
+      { title: "Level 5: Combination / Family Formulas", free: false, duration: "11 min", body: "Handle +6/+7/+8/+9 when the Heaven bead is already active with effortless muscle memory." },
+      { title: "Level 6: Multi-Digit Abacus Multiplication", free: false, duration: "12 min", body: "Place 2-digit partial products left-to-right accurately at competition pace." },
+      { title: "Level 7: Division & Decimal Precision", free: false, duration: "12 min", body: "Estimate quotient digits rapidly and track unit-dot decimals effortlessly." },
+      { title: "Level 8: Flash Anzan Mental Visualization", free: false, duration: "14 min", body: "Slide vivid imaginary beads in your mind's eye for lightning mental sums!" },
+      { title: "Timed Championship Mock + Certificate", free: false, duration: "15 min", body: "Complete a 50-question speed sprint and unlock your Abacus champion certificate." }
+    ]
+  },
+  {
+    id: "r49-space-rockets",
+    title: "ISRO, Rockets & Astronomy Lab",
+    icon: "🛸",
+    color: "#38bdf8",
+    price: 49,
+    duration: "4 Weeks • 8 Full Modules",
+    badge: "NEW",
+    desc: "Explore thrust physics, orbits, Chandrayaan-3, JWST, black holes, and astronaut survival with Kaaji's animated space lab!",
+    highlights: ["2 FREE preview modules + animated video", "8 Full Modules + orbit sims", "Rocketry & space certificate"],
+    modules: [
+      { title: "How Rockets Beat Gravity (Newton's 3rd Law)", free: true, duration: "6 min • Free Video", body: "Rockets accelerate even better in vacuum! See how supersonic exhaust thrust and multi-stage fuel shedding reach Low Earth Orbit.", formula: "Δv = v_e · ln(m₀ / m_f)", videoTopic: "How Rockets Work Thrust and Space Orbits" },
+      { title: "Orbital Mechanics: Falling Around Earth", free: true, duration: "7 min • Free Video", body: "Why astronauts float in ~90% Earth gravity! Compute orbital speed (~7.8 km/s) and geostationary altitude (35,786 km).", formula: "v_orbit = √(G·M / r) ≈ 7.8 km/s", videoTopic: "Space Orbits and Satellites" },
+      { title: "ISRO's Chandrayaan-3 & Aditya-L1 Deep Dive", free: false, duration: "11 min", body: "Analyze frugal slingshot trajectories, soft lunar landing, and solar L1 halo orbits." },
+      { title: "Inside JWST, Voyager & Deep Space Probes", free: false, duration: "10 min", body: "How infrared mirrors peer 13.5 billion years back and talk across billions of km." },
+      { title: "Black Holes, Neutron Stars & Time Dilation", free: false, duration: "12 min", body: "Event horizons, escape velocity exceeding light, and Einstein's gravity bending time." },
+      { title: "Living on Space Stations & Closed-Loop Life", free: false, duration: "10 min", body: "98% water recycling, zero-G exercise, radiation shielding, and hydroponic food." },
+      { title: "Mission Design Challenge in Solar Lab", free: false, duration: "13 min", body: "Plan a realistic Earth → Mars transfer window using Hohmann ellipses." },
+      { title: "Junior Rocket Scientist Quiz + Certificate", free: false, duration: "12 min", body: "Pass the space mission review and claim your Kaaji & Manvik Talukdar certificate!" }
+    ]
+  },
+  {
+    id: "r49-startup-money",
+    title: "Young Founder & Smart Money Pack",
+    icon: "💼",
+    color: "#f59e0b",
+    price: 49,
+    duration: "3 Weeks • 8 Full Modules",
+    badge: "NEW",
+    desc: "Learn compounding, budgeting, pricing, building an MVP, pitching bold ideas, and launching real student projects!",
+    highlights: ["2 FREE preview modules + animated video", "8 Full Modules + pitch template", "Entrepreneur certificate"],
+    modules: [
+      { title: "Spotting Real Problems & Building an MVP", free: true, duration: "6 min • Free Video", body: "Great founders solve urgent daily needs with the simplest working version first—then learn rapidly from real users!", formula: "Build → Measure → Learn → Iterate", videoTopic: "Startup MVP and Business Pricing" },
+      { title: "Compound Interest & Smart Saving Rules", free: true, duration: "7 min • Free Video", body: "See how small regular savings snowball exponentially over years—and why starting early multiplies freedom.", formula: "A = P · (1 + r/n)^(n·t)", videoTopic: "Economics Compound Interest and Smart Money" },
+      { title: "Budgeting Basics (50 / 30 / 20 Framework)", free: false, duration: "9 min", body: "Split allowance or earnings cleanly across needs, wants, and future goals." },
+      { title: "Unit Economics, Margins & Fair Pricing", free: false, duration: "11 min", body: "Price products affordably (like ₹1 & ₹49!) while keeping growth sustainable." },
+      { title: "Supply, Demand & Market Psychology", free: false, duration: "10 min", body: "Read price curves, incentives, scarcity, and why people choose what they buy." },
+      { title: "Brand Storytelling & Zero-Budget Marketing", free: false, duration: "11 min", body: "Turn useful educational content and word-of-mouth into loyal communities." },
+      { title: "The 5-Slide Founder Pitch Deck", free: false, duration: "12 min", body: "Structure Problem → Solution → Proof → Audience → Ask in under 60 crisp seconds." },
+      { title: "Launch Plan Capstone + Certificate", free: false, duration: "14 min", body: "Draft your own 1-page mini-business plan and unlock your Founder certificate!" }
+    ]
+  },
+  {
+    id: "r49-memory-focus",
+    title: "Memory, Focus & Exam Topper Blueprint",
+    icon: "🧠",
+    color: "#ec4899",
+    price: 49,
+    duration: "3 Weeks • 8 Full Modules",
+    badge: "NEW",
+    desc: "Science-backed active recall, spaced repetition, habit loops, exam calm, speed reading, and zero-procrastination routines.",
+    highlights: ["2 FREE preview modules + animated video", "8 Full Modules + study planner", "Peak learner certificate"],
+    modules: [
+      { title: "Active Recall & Beating the Forgetting Curve", free: true, duration: "6 min • Free Video", body: "Testing yourself locks concepts into long-term memory up to 3× stronger than passive rereading or highlighting!", formula: "Review Days:  Day 1 → Day 3 → Day 7 → Day 21", videoTopic: "Psychology Memory Active Recall and Habits" },
+      { title: "The Habit Loop: Cue, Routine & Reward", free: true, duration: "6 min • Free Video", body: "Design your desk & phone so focused study happens automatically—building unstoppable 1% daily momentum.", formula: "Cue → Tiny Routine → Instant Reward", videoTopic: "Brain Habit Loop and Growth Mindset" },
+      { title: "Deep Focus Blocks (Pomodoro 25/5 & 50/10)", free: false, duration: "9 min", body: "Eliminate digital distractions and enter deep flow states during homework & revision." },
+      { title: "Feynman Technique for Complex Chapters", free: false, duration: "10 min", body: "Expose hidden blind spots fast by explaining concepts simply like Kaaji!" },
+      { title: "Memory Palace & Visual Peg Tricks", free: false, duration: "11 min", body: "Memorize history dates, formulas, and periodic groups effortlessly using vivid imagery." },
+      { title: "Growth Mindset & Calm Exam Confidence", free: false, duration: "10 min", body: "Use breathing resets and 'I haven't mastered this YET' reframes before tough tests." },
+      { title: "Sleep, Nutrition & Brain Performance", free: false, duration: "9 min", body: "Why 8+ hours of sleep transfers daytime study into permanent recall overnight." },
+      { title: "7-Day Exam Topper Schedule + Certificate", free: false, duration: "12 min", body: "Customize your weekly Atlas Study Planner and earn your Peak Learner certificate!" }
+    ]
   }
 ];
 
-/* Upcoming Pro Masterclasses — With Live Sunday Zoom Cohort! */
+/* Pro Masterclasses — ALL OPEN NOW with Live Sunday Zoom Cohort + Free Previews! */
 window.ATLAS_PAID_COURSES = [
   {
     id: "pro-fullstack-ai",
@@ -347,6 +431,7 @@ window.ATLAS_PAID_COURSES = [
     color: "#6366f1",
     price: "₹499",
     priceINR: 499,
+    status: "Available Now",
     duration: "12 Weeks • Live Sunday Cohort",
     badge: "LIVE COHORT",
     eta: "Every Sunday • 10:30 AM – 13:30 PM",
@@ -360,7 +445,17 @@ window.ATLAS_PAID_COURSES = [
     linkNote: "Fresh Zoom link & passcode provided every Saturday via Gmail",
     midClassJoin: true,
     desc: "Build and deploy real-world full-stack apps powered by LLMs, vector search, streaming UIs, and production auth — LIVE on Zoom every Sunday!",
-    highlights: ["Repeats every Sunday: 10:30 AM – 13:30 PM", "First session: 3/1/2027 (auto-updates weekly)", "Fresh link provided every Saturday • Mid-class join supported!"]
+    highlights: ["Repeats every Sunday: 10:30 AM – 13:30 PM", "2 FREE preview modules + animated videos", "Fresh link every Saturday • Mid-class join supported!"],
+    modules: [
+      { title: "Modern Full-Stack Architecture & Live Deployments", free: true, duration: "9 min • Free Video", body: "See how browsers, CDNs, serverless edge workers, and databases cooperate to serve fast global web apps 24/7.", formula: "Client UI → HTTPS API Proxy → AI / Database", videoTopic: "Full Stack Web and AI Engineering Architecture" },
+      { title: "Integrating Gemini AI Safely with API Proxies", free: true, duration: "8 min • Free Video", body: "Never expose secret API keys inside browser JS! Route requests securely through edge workers with rate checks & clean JSON.", formula: "Browser → Worker Proxy (Secret Env) → Gemini API", videoTopic: "Building AI Chatbots with Gemini API" },
+      { title: "Responsive UI Systems & Smooth Animations", free: false, duration: "15 min", body: "Craft crisp dark/light design tokens, glass cards, and 60 fps canvas visuals." },
+      { title: "Auth, Sessions, Passwords & OTP Safety", free: false, duration: "16 min", body: "Implement salted password hashing, Firebase Phone Auth, and safe redirect flows." },
+      { title: "Serverless Checkout, Orders & Webhooks", free: false, duration: "18 min", body: "Verify payments server-side with HMAC signatures and send automated E-Receipts." },
+      { title: "RAG, Embeddings & Smart Knowledge Search", free: false, duration: "18 min", body: "Ground AI chatbots with accurate citations over your own notes & documents." },
+      { title: "Performance, Caching, PWAs & Offline Sync", free: false, duration: "15 min", body: "Service workers, instant reloads, Lighthouse 95+ scores, and mobile installability." },
+      { title: "Live Sunday Demo Day + Master Certificate", free: false, duration: "20 min", body: "Ship your flagship AI web app live on Zoom and earn your Masterclass certificate!" }
+    ]
   },
   {
     id: "pro-calc-ml",
@@ -368,11 +463,23 @@ window.ATLAS_PAID_COURSES = [
     icon: "🧮",
     color: "#8b5cf6",
     price: "₹399",
-    duration: "8 Weeks • 32 Interactive Videos",
-    badge: "Popular",
-    eta: "Coming Soon",
+    priceINR: 399,
+    status: "Available Now",
+    duration: "8 Weeks • 8 Full Modules",
+    badge: "OPEN NOW",
+    eta: "Available Now",
     desc: "Visual intuition for vectors, matrices, eigenvalues, gradients, and backpropagation powering neural networks.",
-    highlights: ["3D visual matrix labs", "Step-by-step problem sets", "Python/NumPy companion notebooks"]
+    highlights: ["2 FREE preview modules + animated video", "3D visual matrix & tangent labs", "Python/NumPy companion roadmap"],
+    modules: [
+      { title: "Vectors, Dot Products & Geometric Meaning", free: true, duration: "8 min • Free Video", body: "Vectors measure both direction and strength! Dot products power cosine similarity, search engines, and AI attention scores.", formula: "a · b = |a||b| cos(θ) = a₁b₁ + a₂b₂", videoTopic: "Vectors and Linear Algebra for AI" },
+      { title: "Derivatives as Slopes & Gradient Descent", free: true, duration: "9 min • Free Video", body: "AI models learn by rolling downhill along the loss surface—each step follows the negative gradient scaled by the learning rate.", formula: "w_new = w_old − α · ∂Loss/∂w", videoTopic: "Calculus Derivatives and Gradient Descent" },
+      { title: "Matrices as Space Transformations", free: false, duration: "14 min", body: "Watch 2×2 matrices rotate, shear, and stretch entire grids and 3D models live." },
+      { title: "Determinants, Inverses & Eigenvalues", free: false, duration: "15 min", body: "Find stable axes of transformation powering PCA compression and physics modes." },
+      { title: "Partial Derivatives & the Chain Rule", free: false, duration: "14 min", body: "Trace how changing one neuron weight ripples through deep network layers." },
+      { title: "Probability Distributions & Bayes' Theorem", free: false, duration: "13 min", body: "Update beliefs logically from noisy real-world observations and data." },
+      { title: "Backpropagation Built from Scratch", free: false, duration: "18 min", body: "Implement a tiny neural network step-by-step and watch accuracy climb!" },
+      { title: "ML Math Capstone + Certificate", free: false, duration: "16 min", body: "Solve applied optimization puzzles and unlock your ML Math certificate!" }
+    ]
   },
   {
     id: "pro-physics-robotics",
@@ -380,11 +487,95 @@ window.ATLAS_PAID_COURSES = [
     icon: "🦾",
     color: "#06b6d4",
     price: "₹599",
-    duration: "10 Weeks • 36 Lab Builds",
-    badge: "Hands-On",
-    eta: "Coming Soon",
+    priceINR: 599,
+    status: "Available Now",
+    duration: "10 Weeks • 8 Full Modules",
+    badge: "OPEN NOW",
+    eta: "Available Now",
     desc: "Simulate PID controllers, kinematics, sensors, circuits, and autonomous robot navigation from scratch.",
-    highlights: ["Real-time 2D physics sandboxes", "Sensor fusion mini-projects", "Hardware parts roadmap"]
+    highlights: ["2 FREE preview modules + animated video", "Real-time physics & circuit sims", "Hardware parts roadmap + certificate"],
+    modules: [
+      { title: "Kinematics, Torque & Robot Arm Reach", free: true, duration: "8 min • Free Video", body: "Map joint angles (θ₁, θ₂) to exact gripper positions using sine/cosine trigonometry and balance motor torque safely.", formula: "τ = r × F = r·F·sin(θ)", videoTopic: "Physics Robotics Kinematics and Circuits" },
+      { title: "Sensors, Ohm's Law & Microcontroller Circuits", free: true, duration: "7 min • Free Video", body: "Wire ultrasonic, IR, and IMU sensors safely to Arduino/ESP32 pins using V = I·R current-limiting calculations.", formula: "V = I · R   |   P = V · I", videoTopic: "Electronics Ohm Law and Robot Sensors" },
+      { title: "Motor Drivers, PWM Speed & H-Bridges", free: false, duration: "14 min", body: "Control DC & servo motors smoothly in both directions without overheating pins." },
+      { title: "PID Control: Smooth Balancing & Line Following", free: false, duration: "16 min", body: "Tune Proportional, Integral & Derivative gains so robots stay rock steady." },
+      { title: "Ultrasonic & LiDAR Obstacle Avoidance", free: false, duration: "13 min", body: "Compute distances from echo times and build smart path-planning logic." },
+      { title: "Autonomous Mapping & Waypoint Navigation", free: false, duration: "15 min", body: "Combine wheel encoders and compass headings to steer toward exact targets." },
+      { title: "Energy, Batteries & Safe Power Budgeting", free: false, duration: "11 min", body: "Calculate battery mAh runtime, voltage regulators, and protection diodes." },
+      { title: "Virtual Robot Capstone + Certificate", free: false, duration: "18 min", body: "Submit your robot blueprint & simulation report for your Robotics certificate!" }
+    ]
+  },
+  {
+    id: "pro-quantum-ai",
+    title: "Quantum Computing & Modern AI Frontier",
+    icon: "⚛️",
+    color: "#818cf8",
+    price: "₹299",
+    priceINR: 299,
+    status: "Available Now",
+    duration: "6 Weeks • 8 Full Modules",
+    badge: "NEW • OPEN NOW",
+    eta: "Available Now",
+    desc: "Dive into photons, wave-particle duality, qubits, superposition, entanglement, silicon chips, and next-gen AI systems!",
+    highlights: ["2 FREE preview modules + animated video", "Animated qubit & double-slit visuals", "Future tech certificate"],
+    modules: [
+      { title: "Wave-Particle Duality & the Double-Slit Mystery", free: true, duration: "7 min • Free Video", body: "Single electrons fired through two slits still draw interference stripes! Light arrives in energy packets called photons.", formula: "E = h · f   (Planck-Einstein Relation)", videoTopic: "Quantum Physics Wave Particle Duality" },
+      { title: "Qubits, Superposition & Quantum Gates", free: true, duration: "8 min • Free Video", body: "While classical bits hold 0 OR 1, qubits blend basis states on the Bloch sphere until measured—powering quantum parallelism!", formula: "|ψ⟩ = α|0⟩ + β|1⟩   where |α|² + |β|² = 1", videoTopic: "Quantum Computing Qubits and Superposition" },
+      { title: "Entanglement & Instant Correlation Myths", free: false, duration: "12 min", body: "Understand Bell states clearly—and why entanglement still respects the speed of light." },
+      { title: "Einstein's Relativity & Everyday GPS Clocks", free: false, duration: "11 min", body: "See why satellites orbiting Earth require daily nanosecond relativity corrections." },
+      { title: "Silicon Transistors & AI GPU Architectures", free: false, duration: "13 min", body: "How quantum band gaps let billions of microscopic switches run neural nets." },
+      { title: "Grover's Search & Shor's Cryptography Ideas", free: false, duration: "14 min", body: "Intuitive walkthrough of why quantum algorithms challenge classic encryption." },
+      { title: "Quantum Ethics, Post-Quantum Security & Careers", free: false, duration: "11 min", body: "Real skills, open simulators, and study paths to enter quantum engineering early." },
+      { title: "Quantum Frontier Quiz + Certificate", free: false, duration: "14 min", body: "Complete the quantum challenge and earn your Future Tech certificate!" }
+    ]
+  },
+  {
+    id: "pro-data-python",
+    title: "Data Science, SQL & Python Automation",
+    icon: "📊",
+    color: "#10b981",
+    price: "₹199",
+    priceINR: 199,
+    status: "Available Now",
+    duration: "6 Weeks • 8 Full Modules",
+    badge: "NEW • OPEN NOW",
+    eta: "Available Now",
+    desc: "Master Python scripting, SQL queries, clean data charts, automation bots, and real-world analytics storytelling!",
+    highlights: ["2 FREE preview modules + animated video", "Hands-on SQL & Python mini-builds", "Data Analyst certificate"],
+    modules: [
+      { title: "Python Automation Essentials: Lists, Loops & Dicts", free: true, duration: "7 min • Free Video", body: "Automate boring file sorting, grade calculations, and daily summaries in 15 crisp lines of readable Python code!", formula: "[x*x for x in nums if x > 0]", videoTopic: "Python Automation and Coding Essentials" },
+      { title: "SQL Fundamentals: SELECT, WHERE & GROUP BY", free: true, duration: "7 min • Free Video", body: "Query millions of database rows cleanly in milliseconds using exact English-like SQL statements.", formula: "SELECT subject, AVG(score) FROM tests GROUP BY subject;", videoTopic: "SQL Database Queries and Data Analysis" },
+      { title: "Cleaning Messy CSVs & Missing Values", free: false, duration: "12 min", body: "Catch duplicate rows, outlier spikes, and formatting bugs before charting." },
+      { title: "Visual Storytelling with Charts & KPIs", free: false, duration: "11 min", body: "Pick the exact right bar, line, scatter, or histogram so insights pop cleanly." },
+      { title: "Statistics, Averages, Spread & Correlation", free: false, duration: "13 min", body: "Tell mean vs. median traps apart and avoid confusing correlation with causation." },
+      { title: "Building Your Own Automated Study Report", free: false, duration: "14 min", body: "Generate weekly XP, quiz accuracy, and streak dashboards from raw JSON data." },
+      { title: "APIs, JSON Pipelines & Web Dashboards", free: false, duration: "14 min", body: "Pull live weather, space, or public data into interactive browser dashboards." },
+      { title: "Data Science Capstone + Certificate", free: false, duration: "15 min", body: "Present a 3-chart discovery report and claim your Data Science certificate!" }
+    ]
+  },
+  {
+    id: "pro-creator-brand",
+    title: "Creator Studio, Video Scripting & Portfolio",
+    icon: "🎬",
+    color: "#f43f5e",
+    price: "₹149",
+    priceINR: 149,
+    status: "Available Now",
+    duration: "4 Weeks • 8 Full Modules",
+    badge: "NEW • OPEN NOW",
+    eta: "Available Now",
+    desc: "Learn high-retention scripting, visual design, clear voiceovers, thumbnail psychology, and building a standout personal brand!",
+    highlights: ["2 FREE preview modules + animated video", "Script + thumbnail checklists", "Creator Studio certificate"],
+    modules: [
+      { title: "The 3-Second Hook & Retention Story Arc", free: true, duration: "6 min • Free Video", body: "Keep learners watching to the end with curiosity loops, crisp pacing, and visual pattern breaks every 8–12 seconds.", formula: "Hook → Promise → Visual Proof → Payoff → Next Step", videoTopic: "Video Scripting Storytelling and Speaking" },
+      { title: "Thumbnail Contrast & Clean Visual Hierarchy", free: true, duration: "6 min • Free Video", body: "Limit thumbnails to 1 focal subject, 2–4 punchy words, strong color contrast, and instant readability on mobile!", formula: "Rule of 3:  Subject + Emotion + Big Contrast Text", videoTopic: "Design Visual Hierarchy and Creativity" },
+      { title: "Writing Clear Educational Scripts with AI", free: false, duration: "10 min", body: "Turn dense textbook chapters into warm, exciting 3-minute explainer videos." },
+      { title: "Confident Voiceovers & Audio Clarity", free: false, duration: "9 min", body: "Use breath pacing, smiling tone, and simple mic tricks for studio-grade speech." },
+      { title: "Building Your Personal Portfolio Website", free: false, duration: "13 min", body: "Showcase projects, certificates, and achievements on a fast public HTTPS page." },
+      { title: "Slide Design & Memorable Presentations", free: false, duration: "11 min", body: "Turn boring bullet walls into crisp visual decks that impress judges & audiences." },
+      { title: "Safe Digital Citizenship & Audience Growth", free: false, duration: "10 min", body: "Grow ethically with consistent publishing, smart titles, and respectful communities." },
+      { title: "Creator Portfolio Capstone + Certificate", free: false, duration: "14 min", body: "Publish your showcase page and unlock your Creator Studio certificate!" }
+    ]
   }
 ];
 
@@ -401,7 +592,7 @@ window.ATLAS_SUBSCRIPTIONS = [
     features: [
       "All 24 subjects & 158 lessons",
       "All 18 interactive science & code labs",
-      "164 Kaaji 3D AI Videos & PPTX Studio",
+      "164 Kaaji Animated 3D AI Videos & PPTX",
       "231 quizzes, 172 flashcards & Study Notes"
     ]
   },
@@ -416,7 +607,7 @@ window.ATLAS_SUBSCRIPTIONS = [
     highlight: true,
     features: [
       "Everything in Explorer",
-      "All ₹49 Starter Packs + ₹1 Winter unlocked",
+      "All 8 ₹49 Starter Packs + ₹1 Winter unlocked",
       "Instant E-Receipt & Auto-Access",
       "Extra Kaaji AI Video voices & downloads"
     ]
@@ -431,7 +622,7 @@ window.ATLAS_SUBSCRIPTIONS = [
     status: "Available Now",
     features: [
       "Everything in Atlas Plus",
-      "All Pro Masterclasses included",
+      "All 6 Pro Masterclasses + ₹699 Olympiad Pack",
       "Priority Gmail mentor support",
       "Verified Certificates for every course"
     ]
@@ -445,7 +636,7 @@ window.ATLAS_SUBSCRIPTIONS = [
     color: "#ec4899",
     status: "Available Now",
     features: [
-      "Up to 10 student accounts",
+      "Up to 10 student accounts (All Courses!)",
       "Teacher progress dashboard",
       "Custom classroom quizzes & assignments",
       "Dedicated setup support"
