@@ -12,6 +12,7 @@
 
 (() => {
   const ACCOUNTS_KEY = "atlas_academy_accounts_v1";
+  const ACCOUNTS_BACKUP_KEY = "atlas_academy_accounts_bak_v1";
   const SESSION_KEY = "atlas_academy_session_v1";
   const LAST_USER_KEY = "atlas_academy_last_user_v1";
 
@@ -87,12 +88,101 @@
 
   function normName(n) { return String(n || "").trim().toLowerCase().replace(/\s+/g, " "); }
   function normPhone(p) { return String(p || "").replace(/[^\d+]/g, "").trim(); }
+  function last10(p) {
+    const d = String(p || "").replace(/\D/g, "");
+    return d.length >= 10 ? d.slice(-10) : d;
+  }
+  function phonesMatch(a, b) {
+    const da = last10(a), db = last10(b);
+    if (!da || !db) return false;
+    return da === db && da.length >= 10;
+  }
+
+  function safeParseArray(raw) {
+    try {
+      const val = JSON.parse(raw || "[]");
+      return Array.isArray(val) ? val.filter(x => x && typeof x === "object" && (x.name || x.phone)) : [];
+    } catch (_) { return []; }
+  }
 
   function loadAccounts() {
-    try { return JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "[]"); } catch (_) { return []; }
+    try {
+      let list = safeParseArray(localStorage.getItem(ACCOUNTS_KEY));
+      if (!list.length) {
+        const bak = safeParseArray(localStorage.getItem(ACCOUNTS_BACKUP_KEY));
+        if (bak.length) {
+          list = bak;
+          try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(bak)); } catch (_) {}
+        }
+      }
+      return list;
+    } catch (_) { return []; }
   }
   function saveAccounts(list) {
-    try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list)); } catch (_) {}
+    const clean = Array.isArray(list) ? list : [];
+    const raw = JSON.stringify(clean);
+    try { localStorage.setItem(ACCOUNTS_KEY, raw); } catch (_) {}
+    try { localStorage.setItem(ACCOUNTS_BACKUP_KEY, raw); } catch (_) {}
+  }
+
+  function findAccount(list, identifier) {
+    const raw = String(identifier || "").trim();
+    const target = normName(raw);
+    if (!target) return null;
+    // 1. Exact normalized full name match
+    let acc = list.find(a => normName(a.name) === target);
+    if (acc) return acc;
+    // 2. Mobile number match (handles +91, spaces, leading 0, or 10 digits)
+    const idDigits = raw.replace(/\D/g, "");
+    if (idDigits.length >= 10) {
+      acc = list.find(a => phonesMatch(a.phone, raw));
+      if (acc) return acc;
+    }
+    // 3. Unique first-name match (only when unambiguous & >= 3 chars)
+    if (target.length >= 3 && !target.includes(" ")) {
+      const matches = list.filter(a => normName(a.name).split(" ")[0] === target);
+      if (matches.length === 1) return matches[0];
+    }
+    return null;
+  }
+
+  function upsertAccount({ id, name, phone, method }) {
+    const cleanName = String(name || "").trim() || "Atlas Scholar";
+    const cleanPhone = normPhone(phone || "");
+    const list = loadAccounts();
+    let acc = (cleanPhone.replace(/\D/g, "").length >= 10 ? list.find(a => phonesMatch(a.phone, cleanPhone)) : null)
+           || list.find(a => normName(a.name) === normName(cleanName));
+    if (acc) {
+      if (cleanPhone && !acc.phone) acc.phone = cleanPhone;
+      if (cleanName && (!acc.name || acc.name === "Atlas Scholar")) acc.name = cleanName;
+      if (method) acc.lastMethod = method;
+      acc.lastLoginAt = Date.now();
+      saveAccounts(list);
+      return acc;
+    }
+    acc = {
+      id: id || randomHex(8),
+      name: cleanName,
+      phone: cleanPhone,
+      salt: "",
+      hash: "",
+      createdAt: Date.now(),
+      lastLoginAt: Date.now(),
+      createdVia: method || "otp",
+      lastMethod: method || "otp"
+    };
+    list.push(acc);
+    saveAccounts(list);
+    return acc;
+  }
+
+  function pickPostSignOutMode(info) {
+    const list = loadAccounts();
+    const acc = findAccount(list, info?.name || info?.phone || "");
+    if (acc && acc.hash) return "signin";
+    if (info?.method === "otp" && (!acc || !acc.hash)) return "otp";
+    if (list.some(a => !!a.hash)) return "signin";
+    return list.length ? "otp" : "signup";
   }
   function loadSession() {
     try { return JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); } catch (_) { return null; }
@@ -198,20 +288,27 @@
   }
 
   function completeLogin(user, remember = true) {
-    const sess = {
-      id: user.id || randomHex(8),
+    // Always ensure the account exists in ACCOUNTS_KEY so Sign Out → Sign In always finds it!
+    const stored = upsertAccount({
+      id: user.id,
       name: user.name,
       phone: user.phone || "",
+      method: user.method || "password"
+    });
+    const sess = {
+      id: stored.id || user.id || randomHex(8),
+      name: stored.name || user.name,
+      phone: stored.phone || user.phone || "",
       method: user.method || "password",
       loggedInAt: Date.now()
     };
     if (remember) saveSession(sess);
     else saveSession(sess); // active session for current browser
-    saveLastUser({ name: user.name, phone: user.phone || "" });
+    saveLastUser({ name: sess.name, phone: sess.phone || "", method: sess.method });
 
     if (hostOpts?.state) {
-      hostOpts.state.studentName = user.name;
-      if (user.phone) hostOpts.state.studentPhone = user.phone;
+      hostOpts.state.studentName = sess.name;
+      if (sess.phone) hostOpts.state.studentPhone = sess.phone;
       hostOpts.state.askedName = true;
       hostOpts.onSave?.();
     }
@@ -219,7 +316,7 @@
     closePortal();
     updateAccountUI();
     hostOpts?.refreshUI?.();
-    hostOpts?.toast?.(`Welcome back, ${user.name}! 🎉`, "success");
+    hostOpts?.toast?.(`Welcome back, ${sess.name}! 🎉`, "success");
   }
 
   function closePortal() {
@@ -239,10 +336,14 @@
 
     const last = loadLastUser() || {};
     const curSess = loadSession();
-    const startTab = opts.mode || (loadAccounts().length ? "signin" : "signup");
+    // Auto-migrate any active legacy session (e.g. from earlier OTP login) into ACCOUNTS_KEY
+    if (curSess && (curSess.name || curSess.phone)) {
+      upsertAccount({ id: curSess.id, name: curSess.name, phone: curSess.phone, method: curSess.method });
+    }
+    const accounts = loadAccounts();
+    const startTab = opts.mode || (accounts.length ? pickPostSignOutMode(curSess || last) : "signup");
     const preName = opts.prefillName ?? curSess?.name ?? last.name ?? hostOpts?.state?.studentName ?? "";
     const prePhone = opts.prefillPhone ?? curSess?.phone ?? last.phone ?? hostOpts?.state?.studentPhone ?? "";
-    const accounts = loadAccounts();
 
     portal.classList.remove("hidden");
     portal.innerHTML = `
@@ -299,7 +400,7 @@
               <button type="button" class="auth-link" id="authSwitchOtpLink">Use OTP instead?</button>
             </div>
             <button type="submit" class="btn btn-primary auth-submit">Sign In to Atlas Academy &rarr;</button>
-            ${accounts.length ? `<div class="auth-hint">Saved accounts on this device: ${accounts.map(a => esc(a.name)).slice(0, 4).join(", ")}</div>` : `<div class="auth-hint">New here? Switch to <strong>Create Account</strong> or <strong>Mobile OTP</strong>.</div>`}
+            ${accounts.length ? `<div class="auth-hint">Saved accounts on this device: ${accounts.slice(0, 5).map(a => `<button type="button" class="auth-link" data-pick-acc="${esc(a.name)}" data-pick-phone="${esc(a.phone || "")}" style="margin:0 4px;font-weight:700">${esc(a.name)}${a.hash ? "" : " (OTP)"}</button>`).join("•")}</div>` : `<div class="auth-hint">New here? Switch to <strong>Create Account</strong> or <strong>Mobile OTP</strong>.</div>`}
           </form>
 
           <!-- TAB 2: MOBILE OTP LOGIN -->
@@ -403,14 +504,42 @@
       });
     });
 
+    // Saved account quick-pick chips
+    portal.querySelectorAll("[data-pick-acc]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const pickedName = btn.dataset.pickAcc || "";
+        const pickedPhone = btn.dataset.pickPhone || "";
+        const acc = findAccount(loadAccounts(), pickedName || pickedPhone);
+        if (acc && !acc.hash) {
+          const on = portal.querySelector("#authOtpName");
+          const op = portal.querySelector("#authOtpPhone");
+          if (on) on.value = acc.name;
+          if (op) op.value = acc.phone || pickedPhone;
+          switchTab("otp");
+          setErr(`"${acc.name}" uses Mobile OTP. Click "Send OTP Message" to sign in, or switch to Create Account to set a password.`);
+          return;
+        }
+        const ln = portal.querySelector("#authLoginName");
+        const lp = portal.querySelector("#authLoginPass");
+        if (ln) ln.value = pickedName;
+        if (lp) lp.focus();
+      });
+    });
+
     // Resume / Sign out / Guest
     portal.querySelector("#authContinueCurBtn")?.addEventListener("click", () => closePortal());
     portal.querySelector("#authSignOutBtn")?.addEventListener("click", () => {
+      const cur = loadSession() || loadLastUser() || {};
+      if (cur && (cur.name || cur.phone)) {
+        upsertAccount({ id: cur.id, name: cur.name, phone: cur.phone, method: cur.method });
+        saveLastUser({ name: cur.name || "", phone: cur.phone || "", method: cur.method || "password" });
+      }
       try { if (window.firebase?.auth && window.firebase.apps?.length) window.firebase.auth().signOut(); } catch (_) {}
       saveSession(null);
       updateAccountUI();
-      hostOpts?.toast?.("Signed out. Enter your Name & Password or OTP to sign back in.", "info");
-      openPortal({ mode: "signin", prefillName: last.name || "", prefillPhone: last.phone || "" });
+      const nextMode = pickPostSignOutMode(cur);
+      hostOpts?.toast?.("Signed out. Sign back in anytime with your Name & Password or OTP.", "info");
+      openPortal({ mode: nextMode, prefillName: cur.name || "", prefillPhone: cur.phone || "" });
     });
     portal.querySelector("#authGuestBtn")?.addEventListener("click", () => {
       if (hostOpts?.state && !hostOpts.state.askedName) {
@@ -431,8 +560,43 @@
       if (!name || !pass) return setErr("Please enter both your name and password.");
 
       const list = loadAccounts();
-      const acc = list.find(a => normName(a.name) === normName(name));
-      if (!acc) return setErr(`No account found for "${name}". Please click "Create Account" or sign in with Mobile OTP.`);
+      const acc = findAccount(list, name);
+      if (!acc) {
+        return setErr(`No account found for "${name}". Please click "Create Account" or sign in with Mobile OTP.`);
+      }
+
+      if (!acc.hash) {
+        setErr(`"${acc.name}" was created with Mobile OTP and has no password yet.`);
+        const actRow = document.createElement("div");
+        actRow.style.cssText = "display:flex;gap:8px;margin-top:8px;flex-wrap:wrap";
+        const otpBtn = document.createElement("button");
+        otpBtn.type = "button";
+        otpBtn.className = "btn btn-sm btn-primary";
+        otpBtn.textContent = "📱 Sign in with Mobile OTP";
+        otpBtn.onclick = () => {
+          const on = portal.querySelector("#authOtpName");
+          const op = portal.querySelector("#authOtpPhone");
+          if (on) on.value = acc.name;
+          if (op) op.value = acc.phone || "";
+          switchTab("otp");
+        };
+        const setPwBtn = document.createElement("button");
+        setPwBtn.type = "button";
+        setPwBtn.className = "btn btn-sm";
+        setPwBtn.textContent = "🔑 Set a Password";
+        setPwBtn.onclick = () => {
+          const rn = portal.querySelector("#authRegName");
+          const rp = portal.querySelector("#authRegPhone");
+          if (rn) rn.value = acc.name;
+          if (rp) rp.value = acc.phone || "";
+          switchTab("signup");
+          portal.querySelector("#authRegPass")?.focus();
+        };
+        actRow.appendChild(otpBtn);
+        actRow.appendChild(setPwBtn);
+        errBox.appendChild(actRow);
+        return;
+      }
 
       const computed = await hashPassword(pass, acc.salt);
       if (computed !== acc.hash) return setErr("Incorrect password. Please try again or use Mobile OTP.");
@@ -440,7 +604,7 @@
       completeLogin({ id: acc.id, name: acc.name, phone: acc.phone, method: "password" }, remember);
     });
 
-    // Sign Up (Create Account)
+    // Sign Up (Create Account / Add Password to OTP-only account)
     portal.querySelector("#paneSignup")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       setErr("");
@@ -454,13 +618,25 @@
       if (pass !== conf) return setErr("Passwords do not match.");
 
       const list = loadAccounts();
-      if (list.some(a => normName(a.name) === normName(name))) {
-        return setErr(`An account named "${name}" already exists. Switch to Password Login to sign in.`);
+      const existing = list.find(a => normName(a.name) === normName(name))
+                    || (phone.replace(/\D/g, "").length >= 10 ? list.find(a => phonesMatch(a.phone, phone)) : null);
+      if (existing && existing.hash) {
+        return setErr(`An account named "${existing.name}" already exists. Switch to Password Login to sign in.`);
       }
 
       const salt = randomHex(12);
       const hash = await hashPassword(pass, salt);
-      const acc = { id: randomHex(8), name, phone, salt, hash, createdAt: Date.now() };
+      if (existing && !existing.hash) {
+        existing.salt = salt;
+        existing.hash = hash;
+        if (phone && !existing.phone) existing.phone = phone;
+        existing.lastMethod = "password";
+        saveAccounts(list);
+        completeLogin({ id: existing.id, name: existing.name, phone: existing.phone, method: "password" }, true);
+        return;
+      }
+
+      const acc = { id: randomHex(8), name, phone, salt, hash, createdAt: Date.now(), lastMethod: "password" };
       list.push(acc);
       saveAccounts(list);
       completeLogin({ id: acc.id, name: acc.name, phone: acc.phone, method: "password" }, true);
@@ -631,7 +807,8 @@
           const finalName = otpState.name;
           otpState = null; fbConfirmation = null;
           if (fbRecaptcha) { try { fbRecaptcha.clear(); } catch (_) {} fbRecaptcha = null; }
-          completeLogin({ id: uid, name: finalName, phone: verifiedPhone, method: "otp" }, true);
+          const saved = upsertAccount({ id: uid, name: finalName, phone: verifiedPhone, method: "otp" });
+          completeLogin({ id: saved.id, name: saved.name, phone: saved.phone || verifiedPhone, method: "otp" }, true);
         } catch (err) {
           setErr("Invalid or expired Firebase OTP code. Please check your SMS and try again.");
         } finally {
@@ -642,23 +819,26 @@
 
       if (entered !== otpState.code) return setErr("Invalid OTP code. Please check your SMS message and try again.");
 
-      const list = loadAccounts();
-      let acc = list.find(a => normPhone(a.phone) === normPhone(otpState.phone) && otpState.phone)
-             || list.find(a => normName(a.name) === normName(otpState.name));
-      const finalName = acc?.name || otpState.name;
-      const finalId = acc?.id || randomHex(8);
-      if (acc && !acc.phone) { acc.phone = otpState.phone; saveAccounts(list); }
+      const enteredPhone = normPhone(portal.querySelector("#authOtpPhone").value) || otpState.phone;
+      const saved = upsertAccount({ id: randomHex(8), name: otpState.name, phone: enteredPhone, method: "otp" });
       otpState = null;
-      completeLogin({ id: finalId, name: finalName, phone: normPhone(portal.querySelector("#authOtpPhone").value), method: "otp" }, true);
+      completeLogin({ id: saved.id, name: saved.name, phone: saved.phone || enteredPhone, method: "otp" }, true);
     });
   }
 
   function init(opts = {}) {
     hostOpts = opts;
+    // Ensure any existing signed-in session (including pre-fix OTP sessions) is saved in ACCOUNTS_KEY
+    const curSess = loadSession();
+    if (curSess && (curSess.name || curSess.phone)) {
+      upsertAccount({ id: curSess.id, name: curSess.name, phone: curSess.phone, method: curSess.method });
+    }
     updateAccountUI();
     // Returning users who aren't signed in see the floating ATLAS ACADEMY Login Portal!
-    if (!loadSession()) {
-      setTimeout(() => openPortal({ mode: loadAccounts().length ? "signin" : "signup" }), 180);
+    if (!curSess) {
+      const last = loadLastUser() || {};
+      const accounts = loadAccounts();
+      setTimeout(() => openPortal({ mode: accounts.length ? pickPostSignOutMode(last) : "signup" }), 180);
     }
   }
 
@@ -667,7 +847,17 @@
     openPortal,
     closePortal,
     getSession: loadSession,
-    signOut: () => { saveSession(null); updateAccountUI(); openPortal({ mode: "signin" }); },
+    signOut: () => {
+      const cur = loadSession() || loadLastUser() || {};
+      if (cur && (cur.name || cur.phone)) {
+        upsertAccount({ id: cur.id, name: cur.name, phone: cur.phone, method: cur.method });
+        saveLastUser({ name: cur.name || "", phone: cur.phone || "", method: cur.method || "password" });
+      }
+      try { if (window.firebase?.auth && window.firebase.apps?.length) window.firebase.auth().signOut(); } catch (_) {}
+      saveSession(null);
+      updateAccountUI();
+      openPortal({ mode: pickPostSignOutMode(cur), prefillName: cur.name || "", prefillPhone: cur.phone || "" });
+    },
     updateAccountUI
   };
 })();
