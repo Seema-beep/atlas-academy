@@ -328,7 +328,7 @@
       { badge: "👑 DIRECTOR'S DESK", title: "Meet Manvik Talukdar — Founder & Creator", desc: "OGO Math Rank 1 (27/30) • Guru Abacus State Winner 2024 • World of Manvik & The ManvikVerse.", cta: "Open Director's Page →", view: "director", grad: "linear-gradient(125deg,#422006,#1e1b4b,#0f172a)" },
       { badge: "🎬 ANIMATED 3D STUDIO", title: `${st.videos} Animated 3D Videos with Kaaji`, desc: "Topic-matched 60 fps 3D animations, kinetic titles, auto-next, fullscreen & friendly voice narration!", cta: "Watch Videos →", view: "videos", grad: "linear-gradient(125deg,#3b0764,#1e1b4b,#0c4a6e)" },
       { badge: "📗 NCERT CLASS 6–10 HUB", title: "10 Official NCERT Courses • 127 Chapter Videos", desc: "Exact ncert.nic.in syllabus for Classes 6–10 (Ganita Prakash, Curiosity & Rationalized Maths/Science)!", cta: "Open NCERT Hub →", view: "ncert", grad: "linear-gradient(125deg,#064e3b,#0e7490,#1e1b4b)" },
-      { badge: "🏛️ WORLD WONDERS 3D", title: `Explore ${st.labs} Virtual Labs & 12 3D Monuments`, desc: "Taj Mahal, India Gate, Eiffel Tower, Big Ben, Sydney Opera House, Pisa, Christ the Redeemer, Great Wall & more!", cta: "Open Labs Hub →", view: "labs", grad: "linear-gradient(125deg,#064e3b,#0f172a,#1e1b4b)" }
+      { badge: "🏛️ WORLD WONDERS 3D", title: `Explore ${st.labs} Virtual Labs & 20 3D Monuments`, desc: "Taj Mahal, Qutub Minar, Hawa Mahal, Statue of Unity, Gateway of India, Eiffel Tower, Golden Gate, Stonehenge, Petra & more!", cta: "Open Labs Hub →", view: "labs", grad: "linear-gradient(125deg,#064e3b,#0f172a,#1e1b4b)" }
     ];
   }
 

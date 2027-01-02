@@ -19,7 +19,15 @@
     { id: "opera", name: "Sydney Opera House", country: "Sydney, Australia 🇦🇺", year: "1973", color: "#38bdf8", fact: "Jørn Utzon's iconic interlocking spherical roof shells are clad in over 1 million self-cleaning glossy tiles." },
     { id: "pisa", name: "Leaning Tower of Pisa", country: "Pisa, Italy 🇮🇹", year: "1173–1372", color: "#facc15", fact: "Soft alluvial soil caused its iconic ~3.97° tilt; engineers stabilized its center of gravity to stand safely for centuries." },
     { id: "christ", name: "Christ the Redeemer", country: "Rio de Janeiro, Brazil 🇧🇷", year: "1931", color: "#6ee7b7", fact: "30 m Art Deco statue with a 28 m arm span crafted from reinforced concrete and millions of soapstone mosaic tiles." },
-    { id: "greatwall", name: "Great Wall Watchtower", country: "China 🇨🇳", year: "220 BCE–1644 CE", color: "#f87171", fact: "Stretches over 21,000 km with stone signal towers that sent smoke/fire messages across mountain ridges!" }
+    { id: "greatwall", name: "Great Wall Watchtower", country: "China 🇨🇳", year: "220 BCE–1644 CE", color: "#f87171", fact: "Stretches over 21,000 km with stone signal towers that sent smoke/fire messages across mountain ridges!" },
+    { id: "qutub", name: "Qutub Minar", country: "New Delhi, India 🇮🇳", year: "1199–1368", color: "#fb923c", fact: "72.5 m tall UNESCO red sandstone minaret — India's tallest brick minaret with 379 spiral steps inside!" },
+    { id: "hawamahal", name: "Hawa Mahal", country: "Jaipur, India 🇮🇳", year: "1799", color: "#f472b6", fact: "'Palace of Winds' features 953 carved jharokha lattice windows that naturally cool Jaipur air via the Venturi effect!" },
+    { id: "unity", name: "Statue of Unity", country: "Gujarat, India 🇮🇳", year: "2018", color: "#fde047", fact: "World's tallest statue at 182 m, honoring Sardar Vallabhbhai Patel with two high-speed elevators inside the legs!" },
+    { id: "gateway", name: "Gateway of India", country: "Mumbai, India 🇮🇳", year: "1924", color: "#f59e0b", fact: "26 m basalt Indo-Saracenic arch overlooking the Arabian Sea with 4 carved corner turrets." },
+    { id: "sanchi", name: "Sanchi Stupa", country: "Madhya Pradesh, India 🇮🇳", year: "~3rd c. BCE", color: "#facc15", fact: "One of India's oldest stone structures commissioned by Emperor Ashoka with four richly carved gateway toranas." },
+    { id: "goldengate", name: "Golden Gate Bridge", country: "San Francisco, USA 🇺🇸", year: "1937", color: "#ef4444", fact: "2,737 m suspension bridge painted 'International Orange' with steel cables carrying 129,000 tonnes of load!" },
+    { id: "stonehenge", name: "Stonehenge", country: "Wiltshire, UK 🇬🇧", year: "~3000 BCE", color: "#cbd5e1", fact: "Prehistoric ring of massive standing trilithons aligned precisely with the summer and winter solstice sunrise!" },
+    { id: "petra", name: "Petra Treasury (Al-Khazneh)", country: "Petra, Jordan 🇯🇴", year: "~1st c. CE", color: "#fb7185", fact: "Carved straight into rose-red sandstone cliffs by Nabataean engineers with classical columns and hidden aqueducts!" }
   ];
 
   function draw3DMonument(ctx, W, H, id, t, col) {
@@ -216,6 +224,121 @@
       seg([34, 18, 0], [116, -6, 26], col, 4);
       seg([-34, 68, 0], [-116, 68, -28], "#fb7185", 2.2);
       seg([34, 68, 0], [116, 56, 26], "#fb7185", 2.2);
+    } else if (id === "qutub") {
+      // Fluted 5-story tapering minaret
+      const levels = [[68,36],[28,29],[-12,23],[-52,17],[-92,12],[-134,8]];
+      for (let l = 0; l < levels.length - 1; l++) {
+        const [y1, r1] = levels[l], [y2, r2] = levels[l + 1];
+        for (let s = 0; s < 12; s++) {
+          const a = (s / 12) * Math.PI * 2;
+          seg([Math.cos(a) * r1, y1, Math.sin(a) * r1], [Math.cos(a) * r2, y2, Math.sin(a) * r2], l % 2 === 0 ? col : "#fde047", 2);
+          const a2 = ((s + 1) / 12) * Math.PI * 2;
+          seg([Math.cos(a) * r2, y2, Math.sin(a) * r2], [Math.cos(a2) * r2, y2, Math.sin(a2) * r2], "#fde047", 1.8);
+        }
+      }
+      seg([0, -134, 0], [0, -156, 0], "#fff", 2.5);
+    } else if (id === "hawamahal") {
+      // 5-tier curved honeycomb pink sandstone facade
+      for (let tier = 0; tier < 5; tier++) {
+        const y = 68 - tier * 30, w = 86 - tier * 12;
+        for (let bx = -w; bx <= w; bx += 22) {
+          const zCurve = Math.cos((bx / Math.max(20, w)) * (Math.PI / 2)) * 20;
+          seg([bx, y, zCurve], [bx, y - 28, zCurve], col, 2.2);
+          if (bx + 22 <= w) {
+            const z2 = Math.cos(((bx + 22) / Math.max(20, w)) * (Math.PI / 2)) * 20;
+            seg([bx, y - 28, zCurve], [bx + 22, y - 28, z2], "#fde047", 2);
+            seg([bx, y, zCurve], [bx + 22, y, z2], col, 1.5);
+          }
+        }
+      }
+      seg([-24, -82, 16], [0, -112, 10], "#fde047", 2.4);
+      seg([24, -82, 16], [0, -112, 10], "#fde047", 2.4);
+    } else if (id === "unity") {
+      // Statue of Unity on stepped lotus base
+      for (let b = 0; b < 3; b++) {
+        const y = 68 - b * 14, r = 54 - b * 12;
+        const sq = [[-r,y,-r],[r,y,-r],[r,y,r],[-r,y,r]];
+        for (let i = 0; i < 4; i++) seg(sq[i], sq[(i+1)%4], "#f59e0b", 2.4);
+      }
+      seg([-18, 26, 0], [-14, -108, 0], col, 6);
+      seg([18, 26, 0], [14, -108, 0], col, 6);
+      seg([-20, -40, 0], [20, -40, 0], "#fde047", 4);
+      seg([-22, -102, 0], [22, -102, 0], "#fde047", 4);
+      const hd = proj(0, -122, 0);
+      ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(hd.x, hd.y, 13 * hd.s, 0, Math.PI * 2); ctx.fill();
+    } else if (id === "gateway") {
+      // Gateway of India arch + 4 corner turrets
+      const corners = [[-70,-22],[-70,22],[70,-22],[70,22]];
+      corners.forEach(([x,z]) => {
+        seg([x,68,z],[x,-64,z], col, 3.2);
+        seg([x,-64,z],[x,-84,z], "#fde047", 2.2);
+      });
+      for (let z of [-22, 22]) {
+        seg([-70,-42,z],[70,-42,z], col, 2.8);
+        seg([-70,-64,z],[70,-64,z], "#fde047", 2.6);
+        for (let s = 0; s < 14; s++) {
+          const a1 = (s / 14) * Math.PI, a2 = ((s + 1) / 14) * Math.PI;
+          seg([Math.cos(a1) * 32, 16 - Math.sin(a1) * 44, z], [Math.cos(a2) * 32, 16 - Math.sin(a2) * 44, z], "#fde047", 2.4);
+        }
+      }
+      seg([-70, 68, -22], [70, 68, -22], col, 2);
+      seg([-70, 68, 22], [70, 68, 22], col, 2);
+    } else if (id === "sanchi") {
+      // Great Stupa hemisphere + harmika + chattra + front torana gate
+      for (let lat = 0; lat <= 6; lat++) {
+        const phi = (lat / 6) * (Math.PI / 2);
+        const rr = Math.cos(phi) * 76, yy = 52 - Math.sin(phi) * 72;
+        for (let s = 0; s < 16; s++) {
+          const a1 = (s / 16) * Math.PI * 2, a2 = ((s + 1) / 16) * Math.PI * 2;
+          seg([Math.cos(a1) * rr, yy, Math.sin(a1) * rr], [Math.cos(a2) * rr, yy, Math.sin(a2) * rr], lat === 0 ? "#f59e0b" : col, 1.8);
+        }
+      }
+      // Top harmika & umbrella
+      seg([-16,-20,-16],[16,-20,-16],"#fff",2); seg([16,-20,-16],[16,-20,16],"#fff",2);
+      seg([0,-20,0],[0,-56,0],"#fde047",3);
+      // Front Torana gate
+      seg([-24,68,94],[-24,-10,94],"#fb923c",3); seg([24,68,94],[24,-10,94],"#fb923c",3);
+      seg([-42,-2,94],[42,-2,94],"#fde047",2.6); seg([-38,14,94],[38,14,94],"#fde047",2.6);
+    } else if (id === "goldengate") {
+      // Deck + twin suspension towers + catenary cables
+      seg([-135, 18, 0], [135, 18, 0], "#f8fafc", 4.5);
+      [-58, 58].forEach(tx => {
+        seg([tx, 68, -14], [tx, -88, -14], col, 3.8);
+        seg([tx, 68, 14], [tx, -88, 14], col, 3.8);
+        [-58, -22, 18].forEach(hy => seg([tx, hy, -14], [tx, hy, 14], "#fde047", 2.2));
+      });
+      // Main parabolic suspension cable
+      let prev = null;
+      for (let x = -132; x <= 132; x += 12) {
+        const y = Math.abs(x) <= 58 ? -88 + (1 - Math.pow(x / 58, 2)) * 90 : -88 + ((Math.abs(x) - 58) / 74) * 106;
+        const cur = [x, y, 0];
+        if (prev) seg(prev, cur, "#fb923c", 2.8);
+        seg([x, y, 0], [x, 18, 0], "#fecaca88", 1.1);
+        prev = cur;
+      }
+    } else if (id === "stonehenge") {
+      // Outer ring of standing megaliths + lintel stones
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        const x = Math.cos(a) * 86, z = Math.sin(a) * 86;
+        const a2 = ((i + 0.55) / 10) * Math.PI * 2;
+        const x2 = Math.cos(a2) * 86, z2 = Math.sin(a2) * 86;
+        seg([x, 66, z], [x, -12, z], col, 6);
+        if (i % 2 === 0) {
+          seg([x2, 66, z2], [x2, -12, z2], col, 6);
+          seg([x, -14, z], [x2, -14, z2], "#fde047", 5.5);
+        }
+      }
+    } else if (id === "petra") {
+      // Carved rock treasury facade: columns, pediment & urn dome
+      seg([-78,68,0],[78,68,0], col, 3);
+      for (let cxp = -62; cxp <= 62; cxp += 31) seg([cxp,68,0],[cxp,-12,0], "#fde047", 3.4);
+      seg([-80,-12,0],[80,-12,0], col, 3);
+      seg([-76,-12,0],[0,-56,0], "#fde047", 3); seg([76,-12,0],[0,-56,0], "#fde047", 3);
+      seg([-52,-56,0],[-52,-112,0], col, 2.5); seg([52,-56,0],[52,-112,0], col, 2.5);
+      seg([-22,-56,0],[-22,-118,0], "#fde047", 2.5); seg([22,-56,0],[22,-118,0], "#fde047", 2.5);
+      const urn = proj(0, -130, 0);
+      ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(urn.x, urn.y, 12 * urn.s, 0, Math.PI * 2); ctx.fill();
     } else {
       // Statue of Liberty pedestal + figure + glowing torch
       const ped = [[-38, 68, -38], [38, 68, -38], [38, 68, 38], [-38, 68, 38]];
@@ -242,7 +365,7 @@
         name: "3D World Monuments",
         tag: "Architecture",
         color: "#f472b6",
-        desc: "Spin real-time 3D models of 12 world wonders: Taj Mahal, India Gate, Eiffel Tower, Giza, Big Ben, Sydney Opera & more!"
+        desc: "Spin real-time 3D models of 20 world wonders: Taj Mahal, Qutub Minar, Hawa Mahal, Statue of Unity, Golden Gate, Petra & more!"
       });
     }
 
@@ -267,7 +390,7 @@
           </div>
           <div class="card lab-controls">
             <h3>Select Monument</h3>
-            <div style="display:flex; flex-direction:column; gap:6px" id="monList">
+            <div style="display:flex; flex-direction:column; gap:6px; max-height:430px; overflow-y:auto; padding-right:4px" id="monList">
               ${MONUMENTS.map((m, i) => `<button class="lesson-list-item ${i === 0 ? "active" : ""}" data-mon="${m.id}"><span>🏛️</span><span style="flex:1">${m.name}<div class="muted" style="font-size:11px">${m.country}</div></span></button>`).join("")}
             </div>
           </div>
