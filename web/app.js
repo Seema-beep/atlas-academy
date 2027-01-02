@@ -303,6 +303,7 @@
     future: "Future & Careers — Explorer, Skills, Portfolio & Innovation Lab",
     institute: "Institute Hub — Parent, Teacher, Reports, Library, Classroom, Certs & Community",
     universe: "Atlas Universe — 7 Interactive Learning Worlds",
+    intelligence: "Atlas Intelligence — Learning Twin, Exam Generator, Knowledge Graph & Lecture AI",
     library: "Subjects & Lessons",
     courses: "Courses & Pro Masterclasses",
     explore: "EXPLORE COURSES — Public Marketplace",
@@ -334,6 +335,7 @@
     if (window.AtlasAmbassador) window.AtlasAmbassador.stop();
     if (window.AtlasAIHub) window.AtlasAIHub.stopVoice();
     if (window.AtlasUniverse) window.AtlasUniverse.stop();
+    if (window.AtlasIntelligence) window.AtlasIntelligence.stop();
     currentView = view;
     if (opts.subjectId !== undefined) currentSubjectId = opts.subjectId;
     if (opts.lessonId !== undefined) currentLessonId = opts.lessonId;
@@ -473,6 +475,17 @@
           onXP: (amt, key, silent) => awardXP(amt, key, silent),
           toast,
           initialWorld: opts.worldId || null
+        });
+        break;
+      case "intelligence":
+        window.AtlasIntelligence?.render(content, {
+          state,
+          onSave: scheduleSave,
+          onNavigate: navigate,
+          onXP: (amt, key, silent) => awardXP(amt, key, silent),
+          openModal: openInfoModal,
+          toast,
+          initialTab: opts.intelTab || "twin"
         });
         break;
       case "games":
