@@ -189,7 +189,8 @@
         </div>
         <div class="qr-wrap" id="qrWrap">
           <img id="qrImg" alt="UPI QR for 7005695397@axl" />
-          <div style="font-size:11px; font-weight:700; margin-top:5px">Scan with any UPI app</div>
+          <div style="font-size:11.5px; font-weight:700; margin-top:5px" id="qrCap">Scan with any UPI app &amp; enter exact amount</div>
+          <div style="font-size:10.5px; color:#475569; margin-top:3px">If blocked by app security, copy <strong>7005695397@axl</strong> and pay directly in PhonePe/GPay/Paytm.</div>
         </div>
         <a id="upiAppBtn" class="btn btn-upi">💜 Pay Instantly via Any UPI App</a>
         <div class="row" style="margin-top:8px">
@@ -306,8 +307,12 @@
     document.getElementById("rzpCourse").textContent = course;
     document.getElementById("rzpAmount").textContent = "₹" + amount;
 
-    const qs = `pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent("Atlas Academy")}&am=${encodeURIComponent(amount)}&cu=INR&tn=${encodeURIComponent("Atlas Academy - " + course)}`;
+    const safeCourse = course.replace(/[^a-zA-Z0-9 ]/g, "").trim().slice(0, 26) || "Atlas Course";
+    // Minimal NPCI-safe QR URI (no fixed am= / special chars on personal P2P UPI IDs, preventing security declines!)
+    const qrUri = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=AtlasAcademy&cu=INR`;
+    const qs = `pa=${encodeURIComponent(UPI_ID)}&pn=AtlasAcademy&cu=INR&tn=${encodeURIComponent(safeCourse)}`;
     const upiUri = `upi://pay?${qs}`;
+    document.getElementById("qrCap").textContent = `Scan with any UPI app & enter exact amount: ₹${amount}`;
     document.getElementById("upiAppBtn").href = upiUri;
     const cardRupayBtn = document.getElementById("cardRupayUpiBtn");
     if (cardRupayBtn) cardRupayBtn.href = upiUri;
@@ -317,7 +322,7 @@
 
     const qrImg = document.getElementById("qrImg");
     qrImg.onerror = () => { document.getElementById("qrWrap").style.display = "none"; };
-    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=6&data=${encodeURIComponent(upiUri)}`;
+    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=12&ecc=M&data=${encodeURIComponent(qrUri)}`;
 
     const toastEl = document.getElementById("toast");
     const showToast = (msg) => { toastEl.textContent = msg; toastEl.style.display = "block"; setTimeout(() => toastEl.style.display = "none", 2300); };
