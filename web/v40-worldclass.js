@@ -145,6 +145,9 @@
     document.addEventListener("click", e => {
       if (!wrap.contains(e.target)) pop.classList.add("hidden");
     });
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") pop.classList.add("hidden");
+    });
   }
 
   /* ---------------- 3. BACK TO TOP BUTTON ---------------- */

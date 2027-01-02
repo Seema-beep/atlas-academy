@@ -1598,7 +1598,11 @@
 
     document.getElementById("themeToggle").addEventListener("click", () => {
       state.theme = state.theme === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", state.theme);
+      if (window.AtlasV40?.applyAccent) {
+        window.AtlasV40.applyAccent(state.theme === "light" ? "daylight" : "cosmic");
+      } else {
+        document.documentElement.setAttribute("data-theme", state.theme);
+      }
       scheduleSave();
     });
     document.getElementById("menuToggle").addEventListener("click", () => {
