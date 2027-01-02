@@ -305,6 +305,7 @@
     universe: "Atlas Universe — 7 Interactive Learning Worlds",
     intelligence: "Atlas Intelligence — Learning Twin, Exam Generator, Knowledge Graph & Lecture AI",
     simulators: "STEM Simulators — Physics, Biology 3D, Chemistry 3D, Robotics, Earth & Engineering",
+    global: "Global Campus — Classroom, Exchange, Journal, Conferences, Quiz League & Mentors",
     library: "Subjects & Lessons",
     courses: "Courses & Pro Masterclasses",
     explore: "EXPLORE COURSES — Public Marketplace",
@@ -495,6 +496,16 @@
           onXP: (amt, key, silent) => awardXP(amt, key, silent),
           toast,
           initialTab: opts.simTab || "physics"
+        });
+        break;
+      case "global":
+        window.AtlasGlobal?.render(content, {
+          state,
+          onNavigate: navigate,
+          onXP: (amt, key, silent) => awardXP(amt, key, silent),
+          openModal: openInfoModal,
+          toast,
+          initialTab: opts.globalTab || "classroom"
         });
         break;
       case "games":
