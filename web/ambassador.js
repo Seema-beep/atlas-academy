@@ -56,8 +56,8 @@ window.AtlasAmbassador = (() => {
         <!-- SPEED-TRACK HERO -->
         <section style="position:relative;overflow:hidden;border-radius:24px;padding:34px;background:linear-gradient(125deg,#091224 0%,#0c4a6e 48%,#1e1b4b 82%,#422006 100%);border:2px solid rgba(250,204,21,0.52);box-shadow:0 24px 56px rgba(0,0,0,0.42);color:#f8fafc">
           <canvas id="tbHeroCanvas" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0.65"></canvas>
-          <div style="position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:26px;align-items:center">
-            <div>
+          <div style="position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:26px;align-items:center;justify-content:space-between">
+            <div style="flex:1 1 320px;min-width:0">
               <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px">
                 <span class="chip warn" style="font-weight:900">🛼 OFFICIAL BRAND AMBASSADOR</span>
                 <span class="chip" style="background:rgba(56,189,248,0.2);border-color:#38bdf8;color:#e0f2fe">🇮🇳 INDIAN SKATING TEAM</span>
@@ -81,14 +81,15 @@ window.AtlasAmbassador = (() => {
               </div>
             </div>
 
-            <!-- TB CHAMPION CREST -->
-            <div style="display:grid;place-items:center">
-              <div style="width:196px;height:196px;border-radius:999px;background:radial-gradient(circle at 30% 28%,#fde047 0%,#f59e0b 45%,#0c4a6e 100%);padding:6px;box-shadow:0 0 42px rgba(250,204,21,0.45)">
-                <div style="width:100%;height:100%;border-radius:999px;background:linear-gradient(145deg,#091224,#1e1b4b);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border:2px solid rgba(255,255,255,0.22)">
-                  <div style="font-size:44px;line-height:1">🛼</div>
-                  <div style="font-size:32px;font-weight:950;color:#fde047;letter-spacing:0.06em;margin-top:2px">TB</div>
-                  <div style="font-size:9.5px;font-weight:900;letter-spacing:0.14em;color:#67e8f9">U-8 CHAMPION</div>
-                  <div style="font-size:9.5px;font-weight:800;color:#34d399;margin-top:2px">TEAM INDIA 🇮🇳</div>
+            <!-- TEJASH BHUYAN OFFICIAL ACTION PHOTO -->
+            <div style="display:grid;place-items:center;flex:0 0 auto;margin:0 auto">
+              <div style="width:236px;border-radius:22px;background:linear-gradient(145deg,#fde047 0%,#f59e0b 40%,#38bdf8 75%,#34d399 100%);padding:4px;box-shadow:0 16px 44px rgba(0,0,0,0.5),0 0 36px rgba(250,204,21,0.38)">
+                <div style="position:relative;border-radius:18px;overflow:hidden;background:#091224">
+                  <img src="./assets/tejash-bhuyan.jpg?v=73" alt="Tejash Bhuyan competing in speed skating representing Assam" style="display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;object-position:center top" />
+                  <div style="position:absolute;left:0;right:0;bottom:0;padding:22px 12px 10px;background:linear-gradient(180deg,rgba(9,18,36,0) 0%,rgba(9,18,36,0.92) 72%);text-align:center">
+                    <div style="font-size:11px;font-weight:950;letter-spacing:0.1em;color:#fde047">U-8 SKATING CHAMPION</div>
+                    <div style="font-size:10px;font-weight:800;color:#67e8f9;margin-top:2px">ASSAM • TEAM INDIA 🇮🇳</div>
+                  </div>
                 </div>
               </div>
             </div>
