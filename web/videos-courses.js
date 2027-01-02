@@ -24,6 +24,7 @@ window.AtlasStudio = (() => {
       try { videoStop(); } catch (_) {}
       videoStop = null;
     }
+    try { window.AtlasVoiceover?.stopPlayback?.(); } catch (_) {}
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) {}
   }
 
@@ -299,6 +300,8 @@ window.AtlasStudio = (() => {
     let partCharIdx = 0;
     let prevArtKey = "teacher";
     let curArtKey = "teacher";
+    let usingRealVoice = false;
+    let realVoiceLabel = "";
     let waitingCheckpoint = false;
     let checkpointAnswered = {};
     let rafId = null;
@@ -347,6 +350,7 @@ window.AtlasStudio = (() => {
               <button class="btn btn-sm" id="vidFullBtn" title="Fullscreen video stage">⛶ Full</button>
               <select id="vidVoicePick" title="Choose Kaaji's warm human voice" style="padding:5px 8px; font-size:12px; max-width:175px"><option value="">Auto Warm Voice</option></select>
               <button class="btn btn-sm" id="vidTestVoiceBtn" title="Preview Kaaji's voice">🎧 Test</button>
+              <button class="btn btn-sm" id="vidVoiceoverBtn" title="Record or upload YOUR real voice as Kaaji!" style="border-color:rgba(244,63,94,0.55)">🎙️ My Voice</button>
               <select id="vidSpeed" style="padding:5px 8px; font-size:12.5px">
                 <option value="0.8">0.8×</option>
                 <option value="0.95">0.95×</option>
@@ -460,11 +464,14 @@ window.AtlasStudio = (() => {
 
     function cancelSpeech() {
       speechSeq += 1;
+      usingRealVoice = false;
+      realVoiceLabel = "";
+      try { window.AtlasVoiceover?.stopPlayback?.(); } catch (_) {}
       if (window.AtlasVoice) window.AtlasVoice.cancel();
       else try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) {}
     }
 
-    function speakScene(scene) {
+    async function speakScene(scene) {
       cancelSpeech();
       const previewParts = window.AtlasVoice
         ? window.AtlasVoice.splitSentences(scene.narration)
@@ -473,8 +480,51 @@ window.AtlasStudio = (() => {
       activeSentence = previewParts[0] || scene.narration;
       triggerBeatChange(0, activeSentence, 0, partCount);
 
-      if (!voiceOn || !playing || !window.speechSynthesis) return;
+      if (!voiceOn || !playing) return;
       const mySeq = speechSeq;
+
+      // Priority 1: User's OWN recorded/uploaded voiceover (or public Studio voiceover)!
+      if (window.AtlasVoiceover) {
+        const res = await window.AtlasVoiceover.playForScene(activeVideo.id, sceneIdx, {
+          speed,
+          onStart: (label) => {
+            if (mySeq !== speechSeq) return;
+            usingRealVoice = true;
+            realVoiceLabel = label || "My Voice";
+          },
+          onProgress: (cur, dur) => {
+            if (mySeq !== speechSeq || !playing || waitingCheckpoint) return;
+            const frac = dur > 0 ? Math.min(0.999, cur / dur) : 0;
+            const targetPart = Math.min(previewParts.length - 1, Math.floor(frac * previewParts.length));
+            if (targetPart !== activePartIdx) {
+              triggerBeatChange(targetPart, previewParts[targetPart] || activeSentence, targetPart, previewParts.length);
+            }
+            const segStart = targetPart / Math.max(1, previewParts.length);
+            const segFrac = Math.min(1, Math.max(0, (frac - segStart) * previewParts.length));
+            partCharIdx = Math.floor(segFrac * Math.max(1, (previewParts[targetPart] || "").length));
+          },
+          onEnd: () => {
+            if (mySeq !== speechSeq || !playing || waitingCheckpoint) return;
+            usingRealVoice = false;
+            if (scene.checkpoint && !checkpointAnswered[sceneIdx]) triggerCheckpoint(scene);
+            else advanceScene();
+          },
+          onError: () => {
+            if (mySeq !== speechSeq || !playing || waitingCheckpoint) return;
+            usingRealVoice = false;
+            if (window.AtlasVoice) speakSceneTTS(scene, previewParts, mySeq);
+          }
+        });
+        if (mySeq !== speechSeq) { window.AtlasVoiceover.stopPlayback(); return; }
+        if (res && res.used) return;
+      }
+
+      if (!window.speechSynthesis) return;
+      speakSceneTTS(scene, previewParts, mySeq);
+    }
+
+    function speakSceneTTS(scene, previewParts, mySeq) {
+      if (mySeq !== speechSeq || !playing || !voiceOn || !window.speechSynthesis) return;
 
       if (window.AtlasVoice) {
         window.AtlasVoice.speakSequence(scene.narration, {
@@ -630,7 +680,7 @@ window.AtlasStudio = (() => {
 
       $("#vidChapters").innerHTML = activeVideo.scenes.map((s, i) => `
         <button class="vc-chapter ${i === sceneIdx ? "active" : ""} ${i < sceneIdx ? "done" : ""}" data-ch="${i}" title="${esc(s.title)}">
-          <span>${i + 1}. ${esc(s.badge)}</span>
+          <span>${window.AtlasVoiceover?.hasClipSync?.(activeVideo.id, i) ? "🎙️ " : ""}${i + 1}. ${esc(s.badge)}</span>
         </button>
       `).join("");
       $("#vidChapters").querySelectorAll("[data-ch]").forEach(b => {
@@ -667,7 +717,7 @@ window.AtlasStudio = (() => {
       if (playing && !waitingCheckpoint) {
         sceneElapsed += dt;
         // When voice is OFF (or unsupported), keep cycling visual demonstration beats every 3.8s!
-        if (!voiceOn || !window.speechSynthesis) {
+        if (!usingRealVoice && (!voiceOn || !window.speechSynthesis)) {
           const autoBeat = Math.floor(sceneElapsed / 3800);
           if (autoBeat !== beatIdx) {
             const pList = window.AtlasVoice
@@ -1363,7 +1413,12 @@ window.AtlasStudio = (() => {
       ctx.fillStyle = mood.warm;
       ctx.font = "700 11.2px 'Segoe UI', sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(playing ? "Kaaji • Explaining" : "Kaaji • Teacher", kx, ky + kr + 6);
+      ctx.fillText(
+        playing
+          ? (usingRealVoice ? `🎙 ${realVoiceLabel.slice(0, 14)}` : "Kaaji • Explaining")
+          : "Kaaji • Teacher",
+        kx, ky + kr + 6
+      );
       ctx.textAlign = "left";
 
       // Animated LIVE 3D badge + Demo Beat Dots (top-right)
@@ -1506,9 +1561,24 @@ window.AtlasStudio = (() => {
         window.speechSynthesis.speak(u);
       }
     });
+    $("#vidVoiceoverBtn")?.addEventListener("click", () => {
+      cancelSpeech();
+      playing = false;
+      $("#vidPlayBtn").innerHTML = "&#9654; Play";
+      if (!window.AtlasVoiceover) return;
+      window.AtlasVoiceover.openStudio({
+        video: activeVideo,
+        sceneIdx,
+        toast: (m, t) => window.AtlasToast?.(m, t),
+        onChanged: () => {
+          updateMetaUI();
+        }
+      });
+    });
     $("#vidSpeed").addEventListener("change", e => {
       speed = parseFloat(e.target.value);
-      if (playing) speakScene(activeVideo.scenes[sceneIdx]);
+      window.AtlasVoiceover?.setPlaybackSpeed?.(speed);
+      if (playing && !usingRealVoice) speakScene(activeVideo.scenes[sceneIdx]);
     });
 
     renderVidList();
