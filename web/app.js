@@ -306,6 +306,8 @@
     intelligence: "Atlas Intelligence — Learning Twin, Exam Generator, Knowledge Graph & Lecture AI",
     simulators: "STEM Simulators — Physics, Biology 3D, Chemistry 3D, Robotics, Earth & Engineering",
     global: "Global Campus — Classroom, Exchange, Journal, Conferences, Quiz League & Mentors",
+    ventures: "Ventures & MUN — Startup, Patent, Incubator, Debate, Model UN & Career Sims",
+    campusops: "School Ops — Portal, Attendance, Analytics, Teacher Academy & Accreditation",
     library: "Subjects & Lessons",
     courses: "Courses & Pro Masterclasses",
     explore: "EXPLORE COURSES — Public Marketplace",
@@ -506,6 +508,23 @@
           openModal: openInfoModal,
           toast,
           initialTab: opts.globalTab || "classroom"
+        });
+        break;
+      case "ventures":
+        window.AtlasVentures?.render(content, {
+          state,
+          onXP: (amt, key, silent) => awardXP(amt, key, silent),
+          openModal: openInfoModal,
+          toast,
+          initialTab: opts.venTab || "startup"
+        });
+        break;
+      case "campusops":
+        window.AtlasCampusAdmin?.render(content, {
+          state,
+          onXP: (amt, key, silent) => awardXP(amt, key, silent),
+          toast,
+          initialTab: opts.opsTab || "portal"
         });
         break;
       case "games":
