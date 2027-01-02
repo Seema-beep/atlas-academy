@@ -527,9 +527,15 @@
             if (nowOpen) {
               robot.classList.add("talking");
               try {
-                if (window.speechSynthesis && !window.speechSynthesis.speaking) {
-                  const u = new SpeechSynthesisUtterance("Hello! I am Kai-Nine, your floating AI robot assistant. Ask me anything!");
-                  u.rate = 1.05; u.pitch = 1.12;
+                if (window.AtlasVoice && !window.speechSynthesis?.speaking) {
+                  window.AtlasVoice.speakText("Hello! I am Kai Nine, your floating AI robot assistant. Ask me anything!", {
+                    lang: "en-IN",
+                    rate: 0.98,
+                    onEnd: () => robot.classList.remove("talking")
+                  });
+                } else if (window.speechSynthesis && !window.speechSynthesis.speaking) {
+                  const u = new SpeechSynthesisUtterance("Hello! I am Kai Nine, your floating AI robot assistant. Ask me anything!");
+                  u.rate = 0.96; u.pitch = 1.0;
                   u.onend = () => robot.classList.remove("talking");
                   u.onerror = () => robot.classList.remove("talking");
                   window.speechSynthesis.speak(u);

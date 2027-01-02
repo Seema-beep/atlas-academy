@@ -1,4 +1,4 @@
-const CACHE = "atlas-academy-v51";
+const CACHE = "atlas-academy-v52";
 const ASSETS = [
   "./",
   "./index.html",
@@ -10,6 +10,7 @@ const ASSETS = [
   "./firebase-config.js",
   "./auth.js",
   "./receipts.js",
+  "./voice-engine.js",
   "./famous-upgrade.js",
   "./v40-worldclass.js",
   "./course-platform.js",

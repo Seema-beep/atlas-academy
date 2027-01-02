@@ -16,14 +16,18 @@ window.AtlasUltimate = (() => {
 
   function speakFriendly(text) {
     try {
+      if (window.AtlasVoice) {
+        window.AtlasVoice.speakText(text, { lang: "en-IN", rate: 0.98 });
+        return;
+      }
       if (!window.speechSynthesis) return;
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(String(text).replace(/[^\w\s.,!?'"():;+\-*/=%]/g, " "));
       const voices = window.speechSynthesis.getVoices() || [];
-      const best = voices.find(v => /en|hi/i.test(v.lang) && /Natural|Neural|Aria|Jenny|Neerja|Google|Samantha/i.test(v.name)) || voices.find(v => /^en/i.test(v.lang));
+      const best = voices.find(v => /en|hi/i.test(v.lang) && /Online\s*\(Natural\)|Natural|Neural|Aria|Jenny|Neerja|Google|Samantha/i.test(v.name)) || voices.find(v => /^en/i.test(v.lang));
       if (best) u.voice = best;
-      u.rate = 1.0;
-      u.pitch = 1.06;
+      u.rate = 0.96;
+      u.pitch = 1.0;
       window.speechSynthesis.speak(u);
     } catch (_) {}
   }

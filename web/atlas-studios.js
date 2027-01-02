@@ -37,10 +37,14 @@ window.AtlasStudios = (() => {
 
   function speakPhrase(text, lang = "en-IN") {
     try {
+      if (window.AtlasVoice) {
+        window.AtlasVoice.speakText(text, { lang, rate: 0.94 });
+        return;
+      }
       if (!window.speechSynthesis) return;
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = lang; u.rate = 0.92;
+      u.lang = lang; u.rate = 0.92; u.pitch = 1.0;
       window.speechSynthesis.speak(u);
     } catch (_) {}
   }

@@ -291,6 +291,14 @@ window.AtlasStudio = (() => {
     let autoPlayNext = true;
     let sceneElapsed = 0;
     let sceneDur = 8500;
+    let beatIdx = 0;
+    let beatElapsed = 0;
+    let activePartIdx = 0;
+    let partCount = 1;
+    let activeSentence = "";
+    let partCharIdx = 0;
+    let prevArtKey = "teacher";
+    let curArtKey = "teacher";
     let waitingCheckpoint = false;
     let checkpointAnswered = {};
     let rafId = null;
@@ -337,7 +345,8 @@ window.AtlasStudio = (() => {
               <button class="btn btn-sm" id="vidVoiceBtn">&#128266; Voice: ON</button>
               <button class="btn btn-sm" id="vidAutoNextBtn" title="Automatically advance to the next video">⏭ Auto-Next: ON</button>
               <button class="btn btn-sm" id="vidFullBtn" title="Fullscreen video stage">⛶ Full</button>
-              <select id="vidVoicePick" title="Choose Kaaji's voice" style="padding:5px 8px; font-size:12px; max-width:170px"><option value="">Auto Friendly Voice</option></select>
+              <select id="vidVoicePick" title="Choose Kaaji's warm human voice" style="padding:5px 8px; font-size:12px; max-width:175px"><option value="">Auto Warm Voice</option></select>
+              <button class="btn btn-sm" id="vidTestVoiceBtn" title="Preview Kaaji's voice">🎧 Test</button>
               <select id="vidSpeed" style="padding:5px 8px; font-size:12.5px">
                 <option value="0.8">0.8×</option>
                 <option value="0.95">0.95×</option>
@@ -396,10 +405,29 @@ window.AtlasStudio = (() => {
     const canvas = $("#vidCanvas");
     const ctx = canvas.getContext("2d");
 
-    let selectedVoiceURI = "";
+    let selectedVoiceURI = window.AtlasVoice?.getSavedURI?.() || "";
     let speechSeq = 0;
+    const ART_ORDER = ["teacher", "lab", "space"];
+
+    function triggerBeatChange(nextBeat, sentence = "", partIdx = 0, totalParts = 1) {
+      prevArtKey = curArtKey;
+      const sc = activeVideo.scenes[sceneIdx];
+      const baseKey = sc?.art && KAAJI_IMGS[sc.art] ? sc.art : "teacher";
+      const basePos = ART_ORDER.indexOf(baseKey);
+      curArtKey = ART_ORDER[(basePos + nextBeat) % ART_ORDER.length];
+      beatIdx = nextBeat;
+      beatElapsed = 0;
+      activePartIdx = partIdx;
+      partCount = Math.max(1, totalParts);
+      if (sentence) activeSentence = sentence;
+      partCharIdx = 0;
+      if (sentence && $("#vidSubtitles")) {
+        $("#vidSubtitles").textContent = sentence;
+      }
+    }
 
     function pickFriendlyVoice() {
+      if (window.AtlasVoice) return window.AtlasVoice.pickVoice("en", selectedVoiceURI);
       const synth = window.speechSynthesis;
       if (!synth) return null;
       const voices = synth.getVoices() || [];
@@ -408,79 +436,93 @@ window.AtlasStudio = (() => {
         const chosen = voices.find(v => v.voiceURI === selectedVoiceURI);
         if (chosen) return chosen;
       }
-      // Prefer expressive Neural / Natural / Online voices first!
-      const preferred = [
-        /Natural|Neural|Aria|Jenny|Neerja|Sonia|Libby|Natasha|Guy|Ryan|Prabhat/i,
-        /Google UK English|Google US English|Google हिन्दी/i,
-        /Samantha|Karen|Moira|Tessa|Zira|Hazel|Susan/i
-      ];
-      for (const rx of preferred) {
-        const hit = voices.find(v => /en|hi/i.test(v.lang) && rx.test(v.name));
-        if (hit) return hit;
-      }
-      return voices.find(v => /^en/i.test(v.lang)) || voices[0];
+      return voices.find(v => /Online\s*\(Natural\)|Natural|Neural|Google UK English Female|Google US English|Neerja|Aria|Jenny/i.test(v.name))
+        || voices.find(v => /^en/i.test(v.lang)) || voices[0];
     }
 
     function populateVoices() {
       const sel = $("#vidVoicePick");
       if (!sel || !window.speechSynthesis) return;
-      const list = (window.speechSynthesis.getVoices() || []).filter(v => /en|hi/i.test(v.lang));
+      const list = window.AtlasVoice
+        ? window.AtlasVoice.listFriendlyVoices("en")
+        : (window.speechSynthesis.getVoices() || []).filter(v => /en|hi/i.test(v.lang));
       if (!list.length) return;
       const autoV = pickFriendlyVoice();
-      sel.innerHTML = `<option value="">Auto: ${esc((autoV?.name || "Friendly").slice(0, 22))}</option>` +
-        list.slice(0, 18).map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === selectedVoiceURI ? "selected" : ""}>${esc(v.name.slice(0, 28))}</option>`).join("");
+      const autoLabel = window.AtlasVoice ? window.AtlasVoice.prettyName(autoV) : (autoV?.name || "Warm Voice").slice(0, 22);
+      sel.innerHTML = `<option value="">Auto: ${esc(autoLabel)}</option>` +
+        list.slice(0, 22).map(v => {
+          const lbl = window.AtlasVoice ? window.AtlasVoice.prettyName(v) : v.name.slice(0, 28);
+          return `<option value="${esc(v.voiceURI)}" ${v.voiceURI === selectedVoiceURI ? "selected" : ""}>${esc(lbl)}</option>`;
+        }).join("");
     }
     populateVoices();
     try { if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = populateVoices; } catch (_) {}
 
     function cancelSpeech() {
       speechSeq += 1;
-      try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) {}
-    }
-
-    function friendlyScript(text) {
-      return String(text || "")
-        .replace(/•/g, ", ")
-        .replace(/\s*\|\s*/g, ". ")
-        .replace(/→/g, " leads to ")
-        .replace(/↔/g, " pairs with ")
-        .replace(/≈/g, " is about ")
-        .replace(/Δ/g, "delta ")
-        .replace(/θ/g, "theta")
-        .replace(/λ/g, "lambda")
-        .replace(/π/g, "pi");
+      if (window.AtlasVoice) window.AtlasVoice.cancel();
+      else try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) {}
     }
 
     function speakScene(scene) {
       cancelSpeech();
+      const previewParts = window.AtlasVoice
+        ? window.AtlasVoice.splitSentences(scene.narration)
+        : String(scene.narration || "").match(/[^.!?]+[.!?]*/g)?.map(s => s.trim()).filter(Boolean) || [scene.narration];
+      partCount = Math.max(1, previewParts.length);
+      activeSentence = previewParts[0] || scene.narration;
+      triggerBeatChange(0, activeSentence, 0, partCount);
+
       if (!voiceOn || !playing || !window.speechSynthesis) return;
       const mySeq = speechSeq;
-      const clean = friendlyScript(scene.narration);
-      // Split into short conversational sentences for natural human pacing & pauses!
-      const parts = clean.match(/[^.!?]+[.!?]*/g)?.map(s => s.trim()).filter(Boolean) || [clean];
-      const voice = pickFriendlyVoice();
 
+      if (window.AtlasVoice) {
+        window.AtlasVoice.speakSequence(scene.narration, {
+          lang: "en-IN",
+          rate: speed,
+          voiceURI: selectedVoiceURI,
+          pauseMs: 220,
+          shouldContinue: () => mySeq === speechSeq && playing && voiceOn && !waitingCheckpoint,
+          onPartStart: (i, sentence, total) => {
+            if (mySeq !== speechSeq) return;
+            triggerBeatChange(i, sentence, i, total);
+          },
+          onBoundary: (i, sentence, charIdx) => {
+            if (mySeq !== speechSeq) return;
+            partCharIdx = charIdx;
+          },
+          onDone: () => {
+            if (mySeq !== speechSeq || !playing || waitingCheckpoint) return;
+            if (scene.checkpoint && !checkpointAnswered[sceneIdx]) triggerCheckpoint(scene);
+            else advanceScene();
+          }
+        });
+        return;
+      }
+
+      // Fallback if AtlasVoice wasn't loaded
+      const voice = pickFriendlyVoice();
       const speakPart = (i) => {
         if (mySeq !== speechSeq || !playing || !voiceOn) return;
-        if (i >= parts.length) {
+        if (i >= previewParts.length) {
           if (scene.checkpoint && !checkpointAnswered[sceneIdx]) triggerCheckpoint(scene);
           else advanceScene();
           return;
         }
+        triggerBeatChange(i, previewParts[i], i, previewParts.length);
         try {
-          const u = new SpeechSynthesisUtterance(parts[i]);
+          const u = new SpeechSynthesisUtterance(previewParts[i]);
           if (voice) u.voice = voice;
-          u.rate = Math.max(0.78, Math.min(1.38, speed * 1.0));
-          // Slight warm human pitch variation sentence to sentence
-          u.pitch = i === 0 ? 1.08 : (i % 2 === 0 ? 1.04 : 1.0);
+          u.rate = Math.max(0.76, Math.min(1.35, speed * 0.96));
+          u.pitch = 1.0;
           u.volume = 1.0;
           u.onend = () => {
             if (mySeq !== speechSeq || !playing || waitingCheckpoint) return;
-            setTimeout(() => speakPart(i + 1), 190); // gentle human breath pause
+            setTimeout(() => speakPart(i + 1), 220);
           };
           u.onerror = () => {
             if (mySeq !== speechSeq || !playing || waitingCheckpoint) return;
-            setTimeout(() => speakPart(i + 1), 120);
+            setTimeout(() => speakPart(i + 1), 130);
           };
           window.speechSynthesis.speak(u);
         } catch (_) {}
@@ -571,6 +613,8 @@ window.AtlasStudio = (() => {
       sceneElapsed = 0;
       const sc = activeVideo.scenes[sceneIdx];
       sceneDur = Math.max(6000, Math.min(18000, sc.narration.length * 62)) / speed;
+      const parts = window.AtlasVoice ? window.AtlasVoice.splitSentences(sc.narration) : [sc.narration];
+      triggerBeatChange(0, parts[0] || sc.narration, 0, Math.max(1, parts.length));
       updateMetaUI();
       if (playing) {
         if (sc.checkpoint && !checkpointAnswered[sceneIdx]) triggerCheckpoint(sc);
@@ -619,77 +663,259 @@ window.AtlasStudio = (() => {
     function drawFrame(now) {
       const dt = Math.min(80, now - lastTs);
       lastTs = now;
+      beatElapsed += dt;
       if (playing && !waitingCheckpoint) {
         sceneElapsed += dt;
-        if ((!voiceOn || !window.speechSynthesis) && sceneElapsed >= sceneDur) {
-          advanceScene();
+        // When voice is OFF (or unsupported), keep cycling visual demonstration beats every 3.8s!
+        if (!voiceOn || !window.speechSynthesis) {
+          const autoBeat = Math.floor(sceneElapsed / 3800);
+          if (autoBeat !== beatIdx) {
+            const pList = window.AtlasVoice
+              ? window.AtlasVoice.splitSentences(activeVideo.scenes[sceneIdx]?.narration || "")
+              : [activeVideo.scenes[sceneIdx]?.narration || ""];
+            const idxMod = autoBeat % Math.max(1, pList.length);
+            triggerBeatChange(autoBeat, pList[idxMod] || "", idxMod, pList.length);
+          }
+          if (sceneElapsed >= sceneDur) advanceScene();
         }
       }
 
       const t = now * 0.001;
       const W = canvas.width, H = canvas.height;
       const sc = activeVideo.scenes[sceneIdx];
-      const col = sc.color || activeVideo.color || "#6366f1";
+      const baseCol = sc.color || activeVideo.color || "#6366f1";
 
-      // Draw AI-generated Kaaji scene art with gentle Ken Burns motion
-      const bgImg = KAAJI_IMGS[sc.art] || KAAJI_IMGS.teacher;
-      ctx.fillStyle = "#060b18";
+      // Rotating atmospheric color mood & camera layout per spoken beat!
+      const MOODS = [
+        { accent: baseCol, glow: "#22d3ee", warm: "#fde047", label: "3D OVERVIEW" },
+        { accent: "#10b981", glow: "#38bdf8", warm: "#67e8f9", label: "3D DEMO ZOOM" },
+        { accent: "#f59e0b", glow: "#fb7185", warm: "#fde047", label: "FORMULA LAB" },
+        { accent: "#a855f7", glow: "#38bdf8", warm: "#f472b6", label: "KEY SPOTLIGHT" },
+        { accent: "#06b6d4", glow: "#a78bfa", warm: "#34d399", label: "DUAL 3D MODEL" },
+        { accent: "#eab308", glow: "#22d3ee", warm: "#e0e7ff", label: "LIVE RECAP" }
+      ];
+      const layoutMode = (sceneIdx + beatIdx) % 6;
+      const mood = MOODS[layoutMode];
+      const col = mood.accent;
+
+      // Smooth beat transition easing (0..1 over first 680ms after Kaaji starts a new sentence!)
+      const beatFade = Math.min(1, beatElapsed / 680);
+      const beatEase = 1 - Math.pow(1 - beatFade, 3);
+
+      // Cross-fading Kaaji AI backdrop art (changes across scenes AND spoken beats!)
+      ctx.fillStyle = "#050916";
       ctx.fillRect(0, 0, W, H);
-      if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
-        const zoom = 1.04 + Math.sin(t * 0.25) * 0.03;
-        const panX = Math.sin(t * 0.3) * 14;
-        const ratio = bgImg.naturalWidth / bgImg.naturalHeight;
+      const drawBgLayer = (img, alpha, zoomAdd = 0, panShift = 0) => {
+        if (!img || !img.complete || img.naturalWidth <= 0 || alpha <= 0.01) return;
+        const zoom = 1.05 + zoomAdd + Math.sin(t * 0.28 + layoutMode) * 0.035;
+        const panX = Math.sin(t * 0.34 + beatIdx * 0.9) * 18 + panShift;
+        const panY = Math.cos(t * 0.22 + beatIdx * 0.6) * 10;
+        const ratio = img.naturalWidth / img.naturalHeight;
         let dw = W * zoom, dh = dw / ratio;
         if (dh < H * zoom) { dh = H * zoom; dw = dh * ratio; }
         ctx.save();
-        ctx.globalAlpha = 0.86;
-        ctx.drawImage(bgImg, (W - dw) / 2 + panX, (H - dh) / 2, dw, dh);
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(img, (W - dw) / 2 + panX, (H - dh) / 2 + panY, dw, dh);
         ctx.restore();
-      }
+      };
+      const prevImg = KAAJI_IMGS[prevArtKey] || KAAJI_IMGS.teacher;
+      const curImg = KAAJI_IMGS[curArtKey] || KAAJI_IMGS[sc.art] || KAAJI_IMGS.teacher;
+      drawBgLayer(prevImg, (1 - beatEase) * 0.78, 0.04 * beatEase, -16 * beatEase);
+      drawBgLayer(curImg, (prevArtKey === curArtKey ? 0.84 : beatEase * 0.84), 0.05 * (1 - beatEase), 18 * (1 - beatEase));
 
-      // Dark cinematic scrim so kinetic lesson text & 3D scene pop!
-      const scrim = ctx.createLinearGradient(0, 0, W * 0.85, 0);
-      scrim.addColorStop(0, "rgba(5, 8, 22, 0.94)");
-      scrim.addColorStop(0.54, "rgba(5, 8, 22, 0.68)");
-      scrim.addColorStop(1, "rgba(5, 8, 22, 0.14)");
+      // Dynamic tinted cinematic scrim that subtly shifts with each demonstration mood
+      const scrim = ctx.createLinearGradient(0, 0, W, H * 0.35);
+      scrim.addColorStop(0, "rgba(4, 7, 20, 0.92)");
+      scrim.addColorStop(0.52, "rgba(7, 11, 28, 0.62)");
+      scrim.addColorStop(1, "rgba(5, 8, 22, 0.16)");
       ctx.fillStyle = scrim;
       ctx.fillRect(0, 0, W, H);
 
-      // --- RICH 3D MOVING OBJECTS LAYER (EVERY VIDEO & SCENE!) ---
-      const cx3 = W * 0.74, cy3 = H * 0.43;
-      const proj = (x, y, z, rx = 0, ry = 0) => {
+      // Pulsing radial holographic halo behind the active 3D demonstration stage
+      const targetCx = layoutMode === 1 ? W * 0.69 : layoutMode === 4 ? W * 0.63 : layoutMode === 2 ? W * 0.75 : W * 0.73;
+      const targetCy = layoutMode === 1 ? H * 0.44 : layoutMode === 3 ? H * 0.42 : H * 0.43;
+      const camZoom = layoutMode === 1 ? 1.18 : layoutMode === 4 ? 0.88 : layoutMode === 5 ? 0.92 : 1.0;
+      const cx3 = targetCx + Math.sin(t * 0.85) * 8;
+      const cy3 = targetCy + Math.cos(t * 0.72) * 7;
+
+      const aura = ctx.createRadialGradient(cx3, cy3, 18, cx3, cy3, 210 * camZoom);
+      aura.addColorStop(0, mood.glow + "44");
+      aura.addColorStop(0.55, col + "1f");
+      aura.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = aura;
+      ctx.beginPath(); ctx.arc(cx3, cy3, 210 * camZoom, 0, Math.PI * 2); ctx.fill();
+
+      // --- 3D PERSPECTIVE FLOOR STAGE (rotates & glows with each beat!) ---
+      const proj = (x, y, z, rx = 0, ry = 0, ox = cx3, oy = cy3, scMul = camZoom) => {
         const cosY = Math.cos(ry), sinY = Math.sin(ry);
         const x1 = x * cosY - z * sinY, z1 = x * sinY + z * cosY;
         const cosX = Math.cos(rx), sinX = Math.sin(rx);
         const y2 = y * cosX - z1 * sinX, z2 = y * sinX + z1 * cosX;
-        const s = 340 / (340 + z2);
-        return { x: cx3 + x1 * s, y: cy3 + y2 * s, s, z: z2 };
+        const s = (360 / (360 + z2)) * scMul;
+        return { x: ox + x1 * s, y: oy + y2 * s, s, z: z2 };
       };
 
       ctx.save();
+      // Subtle glowing perspective grid floor under the 3D showcase
+      ctx.strokeStyle = mood.glow + "28";
+      ctx.lineWidth = 1.1;
+      for (let gx = -4; gx <= 4; gx++) {
+        const a = proj(gx * 52, 130, -90, 0.36, 0, cx3, cy3 + 22, 1.0);
+        const b = proj(gx * 52, 130, 260, 0.36, 0, cx3, cy3 + 22, 1.0);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+      const gScroll = (t * 48) % 44;
+      for (let gz = -90; gz <= 260; gz += 44) {
+        const a = proj(-210, 130, gz - gScroll, 0.36, 0, cx3, cy3 + 22, 1.0);
+        const b = proj(210, 130, gz - gScroll, 0.36, 0, cx3, cy3 + 22, 1.0);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+
       // Continuous shooting comets / light streaks across the stage
       for (let m = 0; m < 3; m++) {
-        const prog = ((t * (0.28 + m * 0.08) + m * 0.37) % 1.4) - 0.2;
-        const sx = W * prog, sy = 70 + m * 145 + prog * 95;
-        const grad = ctx.createLinearGradient(sx, sy, sx - 90, sy - 26);
-        grad.addColorStop(0, m === 0 ? "#67e8f9cc" : "#fde047aa");
+        const prog = ((t * (0.3 + m * 0.08) + m * 0.37) % 1.4) - 0.2;
+        const sx = W * prog, sy = 70 + m * 145 + prog * 88;
+        const grad = ctx.createLinearGradient(sx, sy, sx - 95, sy - 26);
+        grad.addColorStop(0, m === 0 ? mood.glow + "dd" : mood.warm + "bb");
         grad.addColorStop(1, "rgba(255,255,255,0)");
         ctx.strokeStyle = grad; ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx - 90, sy - 26); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx - 95, sy - 26); ctx.stroke();
       }
 
       // Floating 3D warp bokeh particles
-      for (let i = 0; i < 34; i++) {
-        const ang = i * 2.3999 + t * 0.28;
-        const rad = 85 + ((i * 53 + t * 48) % 270);
+      for (let i = 0; i < 36; i++) {
+        const ang = i * 2.3999 + t * 0.32 + beatIdx * 0.4;
+        const rad = 85 + ((i * 53 + t * 50) % 270);
         const px = W * 0.52 + Math.cos(ang) * rad * 1.6;
         const py = H * 0.48 + Math.sin(ang) * rad * 0.9;
         const r = 1.2 + (rad / 270) * 2.8;
-        ctx.fillStyle = i % 3 === 0 ? "#67e8f999" : i % 3 === 1 ? "#c4b5fd88" : "#fde04777";
+        ctx.fillStyle = i % 3 === 0 ? mood.glow + "99" : i % 3 === 1 ? "#c4b5fd88" : mood.warm + "77";
         ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
       }
 
+      // Pulsing holographic platform ring under the 3D demonstration object
+      const ringPulse = 1 + Math.sin(t * 3.8) * 0.05;
+      ctx.strokeStyle = mood.glow + "66";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.ellipse(cx3, cy3 + 108 * camZoom * 0.85, 96 * camZoom * ringPulse, 20 * camZoom, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // --- 6 BRAND-NEW ROTATING 3D DEMONSTRATION HELPERS ---
+      const draw3DAtom = (ox, oy, sm) => {
+        const nGrad = ctx.createRadialGradient(ox - 5, oy - 5, 2, ox, oy, 20 * sm);
+        nGrad.addColorStop(0, "#ffffff"); nGrad.addColorStop(0.5, mood.warm); nGrad.addColorStop(1, col);
+        ctx.fillStyle = nGrad; ctx.beginPath(); ctx.arc(ox, oy, 18 * sm, 0, Math.PI * 2); ctx.fill();
+        [0, 1.05, 2.1].forEach((tilt, si) => {
+          ctx.strokeStyle = si === 0 ? "#67e8f9bb" : si === 1 ? "#c4b5fdbb" : "#fde047aa";
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          for (let a = 0; a <= 40; a++) {
+            const th = (a / 40) * Math.PI * 2;
+            const p = proj(Math.cos(th) * 96, Math.sin(th) * 32, Math.sin(th) * 26, tilt + 0.35, t * 0.55 + si, ox, oy, sm);
+            if (a === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+          }
+          ctx.stroke();
+          const ea = t * (2.6 + si * 0.5) + si * 2.1;
+          const ep = proj(Math.cos(ea) * 96, Math.sin(ea) * 32, Math.sin(ea) * 26, tilt + 0.35, t * 0.55 + si, ox, oy, sm);
+          ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(ep.x, ep.y, 7 * ep.s, 0, Math.PI * 2); ctx.fill();
+        });
+      };
+
+      const draw3DGlobe = (ox, oy, sm) => {
+        const R = 78;
+        ctx.strokeStyle = mood.glow + "cc"; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(ox, oy, R * sm, 0, Math.PI * 2); ctx.stroke();
+        // Latitude & longitude rotating wireframe rings
+        for (let lat = -2; lat <= 2; lat++) {
+          const ly = lat * 26, lr = Math.sqrt(Math.max(10, R * R - ly * ly));
+          ctx.strokeStyle = "rgba(103,232,249,0.4)"; ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          for (let s = 0; s <= 32; s++) {
+            const th = (s / 32) * Math.PI * 2;
+            const p = proj(Math.cos(th) * lr, ly, Math.sin(th) * lr, 0.32, t * 0.85, ox, oy, sm);
+            if (s === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+          }
+          ctx.stroke();
+        }
+        for (let lon = 0; lon < 4; lon++) {
+          const ry = t * 0.85 + lon * (Math.PI / 4);
+          ctx.strokeStyle = "rgba(167,139,250,0.48)"; ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          for (let s = 0; s <= 32; s++) {
+            const th = (s / 32) * Math.PI * 2;
+            const p = proj(Math.cos(th) * R, Math.sin(th) * R, 0, 0.32, ry, ox, oy, sm);
+            if (s === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+          }
+          ctx.stroke();
+        }
+        // Orbiting satellite beacon
+        const sp = proj(Math.cos(t * 2.1) * 106, Math.sin(t * 2.1) * 18, Math.sin(t * 2.1) * 106, 0.45, 0, ox, oy, sm);
+        ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(sp.x, sp.y, 7.5 * sp.s, 0, Math.PI * 2); ctx.fill();
+      };
+
+      const draw3DOrrery = (ox, oy, sm) => {
+        const sunG = ctx.createRadialGradient(ox - 5, oy - 5, 3, ox, oy, 26 * sm);
+        sunG.addColorStop(0, "#ffffff"); sunG.addColorStop(0.55, "#fde047"); sunG.addColorStop(1, "#f97316");
+        ctx.fillStyle = sunG; ctx.beginPath(); ctx.arc(ox, oy, 22 * sm, 0, Math.PI * 2); ctx.fill();
+        const planets = [
+          { r: 44, spd: 2.2, sz: 6, c: "#94a3b8" },
+          { r: 66, spd: 1.5, sz: 9, c: "#38bdf8" },
+          { r: 88, spd: 1.05, sz: 8, c: "#f97316" },
+          { r: 112, spd: 0.72, sz: 11, c: "#fde047" }
+        ];
+        planets.forEach((pl, pi) => {
+          ctx.strokeStyle = "rgba(226,232,240,0.22)"; ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          for (let s = 0; s <= 36; s++) {
+            const th = (s / 36) * Math.PI * 2;
+            const rp = proj(Math.cos(th) * pl.r, 0, Math.sin(th) * pl.r, 0.48, 0, ox, oy, sm);
+            if (s === 0) ctx.moveTo(rp.x, rp.y); else ctx.lineTo(rp.x, rp.y);
+          }
+          ctx.stroke();
+          const a = t * pl.spd + pi * 1.6;
+          const pp = proj(Math.cos(a) * pl.r, 0, Math.sin(a) * pl.r, 0.48, 0, ox, oy, sm);
+          ctx.fillStyle = pl.c; ctx.beginPath(); ctx.arc(pp.x, pp.y, pl.sz * pp.s, 0, Math.PI * 2); ctx.fill();
+        });
+      };
+
+      const draw3DWaveSurface = (ox, oy, sm) => {
+        for (let rz = -3; rz <= 3; rz++) {
+          ctx.strokeStyle = rz === 0 ? mood.warm : mood.glow + "aa";
+          ctx.lineWidth = rz === 0 ? 2.6 : 1.5;
+          ctx.beginPath();
+          for (let ix = -112; ix <= 112; ix += 14) {
+            const dist = Math.hypot(ix, rz * 28);
+            const wy = Math.sin(dist * 0.065 - t * 3.6) * 28;
+            const p = proj(ix, wy + rz * 16, rz * 26, 0.48, Math.sin(t * 0.45) * 0.35, ox, oy, sm);
+            if (ix === -112) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+          }
+          ctx.stroke();
+        }
+      };
+
+      const draw3DPrism = (ox, oy, sm) => {
+        const top = proj(0, -82, 0, 0.25 + Math.sin(t * 0.7) * 0.18, t * 1.1, ox, oy, sm);
+        const bot = proj(0, 82, 0, 0.25 + Math.sin(t * 0.7) * 0.18, t * 1.1, ox, oy, sm);
+        const ring = [0, 1, 2, 3, 4, 5].map(i => {
+          const a = (i / 6) * Math.PI * 2;
+          return proj(Math.cos(a) * 68, Math.sin(t * 1.8 + i) * 6, Math.sin(a) * 68, 0.25 + Math.sin(t * 0.7) * 0.18, t * 1.1, ox, oy, sm);
+        });
+        ring.forEach((p, i) => {
+          const nxt = ring[(i + 1) % ring.length];
+          ctx.fillStyle = i % 2 === 0 ? col + "44" : mood.glow + "33";
+          ctx.beginPath(); ctx.moveTo(top.x, top.y); ctx.lineTo(p.x, p.y); ctx.lineTo(nxt.x, nxt.y); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = "#e0f2fecc"; ctx.lineWidth = 1.9;
+          ctx.beginPath(); ctx.moveTo(top.x, top.y); ctx.lineTo(p.x, p.y); ctx.lineTo(bot.x, bot.y); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(nxt.x, nxt.y); ctx.stroke();
+        });
+      };
+
+      const DEMO_GALLERY = [draw3DAtom, draw3DGlobe, draw3DOrrery, draw3DWaveSurface, draw3DPrism];
       const subKey = String(activeVideo.subjectId || activeVideo.subjectName || "").toLowerCase();
+      // Alternate between primary subject 3D model and rotating 3D demo models as Kaaji speaks!
+      const showGallerySolo = layoutMode === 1 || layoutMode === 2 || layoutMode === 5;
+      const showDual = layoutMode === 4;
       // Animated ambient topic particles across the whole frame!
       ctx.save();
       if (subKey.includes("winter")) {
@@ -720,7 +946,10 @@ window.AtlasStudio = (() => {
       }
       ctx.restore();
 
-      if (subKey.includes("winter")) {
+      if (showGallerySolo) {
+        // Dynamically switch to a fresh 3D demonstration model on every spoken beat!
+        DEMO_GALLERY[(sceneIdx * 2 + beatIdx) % DEMO_GALLERY.length](cx3, cy3, camZoom * (layoutMode === 1 ? 1.08 : 0.96));
+      } else if (subKey.includes("winter")) {
         // Spinning 3D Crystalline Hexagon Snowflake!
         ctx.save();
         ctx.translate(cx3, cy3);
@@ -962,9 +1191,13 @@ window.AtlasStudio = (() => {
           ctx.beginPath(); ctx.moveTo(verts[i].x, verts[i].y); ctx.lineTo(verts[j].x, verts[j].y); ctx.stroke();
         });
       }
+      // Dual 3D View: add a second orbiting companion 3D demonstration model!
+      if (showDual) {
+        DEMO_GALLERY[(sceneIdx + beatIdx + 2) % DEMO_GALLERY.length](W * 0.84, H * 0.25, 0.56);
+      }
       ctx.restore();
 
-      // --- FLOATING HOLOGRAPHIC TOPIC WRITING SCREENS ---
+      // --- FLOATING HOLOGRAPHIC TOPIC WRITING SCREENS (highlights active spoken beat!) ---
       const floatSnippets = [
         activeVideo.title.slice(0, 22),
         ...(sc.bullets || []).slice(0, 2).map(b => b.slice(0, 24)),
@@ -1050,25 +1283,67 @@ window.AtlasStudio = (() => {
       }
       ctx.restore();
 
+      // Holographic laser beam projecting from Kaaji to the active 3D demonstration!
+      const bounce = playing ? Math.sin(t * 7.2) * 4.5 : Math.sin(t * 2) * 2;
+      const kx = W - 100, ky = H - 108 + bounce, kr = 54;
+      if (playing) {
+        const beamGrad = ctx.createLinearGradient(kx - 28, ky - 24, cx3, cy3 + 12);
+        beamGrad.addColorStop(0, mood.glow + "66");
+        beamGrad.addColorStop(1, "rgba(56,189,248,0)");
+        ctx.save();
+        ctx.strokeStyle = beamGrad;
+        ctx.lineWidth = 2.5 + Math.sin(t * 10) * 1.1;
+        ctx.setLineDash([7, 7]);
+        ctx.beginPath(); ctx.moveTo(kx - 28, ky - 24); ctx.lineTo(cx3, cy3 + 12); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      // Live "NOW EXPLAINING" lower-third demonstration caption synced with Kaaji's voice!
+      const spokenLine = (activeSentence || sc.narration || "").replace(/\s+/g, " ").trim();
+      if (spokenLine) {
+        const boxW = W - 246;
+        const boxY = H - 78;
+        ctx.save();
+        ctx.fillStyle = "rgba(6, 11, 28, 0.84)";
+        ctx.strokeStyle = mood.glow + "66";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(36, boxY, boxW, 56, 12); ctx.fill(); ctx.stroke();
+        // Animated progress fill across the spoken sentence
+        const estChars = Math.max(18, spokenLine.length);
+        const sentProg = playing
+          ? (partCharIdx > 0 ? Math.min(1, partCharIdx / estChars) : Math.min(1, beatElapsed / Math.max(2400, estChars * 60 / speed)))
+          : 0;
+        ctx.fillStyle = mood.glow + "28";
+        ctx.beginPath(); ctx.roundRect(36, boxY + 51, boxW * sentProg, 5, 3); ctx.fill();
+        ctx.fillStyle = mood.warm;
+        ctx.font = "800 10.5px 'Segoe UI', system-ui, sans-serif";
+        ctx.fillText(`${playing ? "● LIVE DEMO" : "READY"} • ${mood.label} • PART ${Math.min(partCount, activePartIdx + 1)}/${partCount}`, 50, boxY + 18);
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "600 13.5px 'Segoe UI', system-ui, sans-serif";
+        ctx.fillText(spokenLine.length > 78 ? spokenLine.slice(0, 77) + "…" : spokenLine, 50, boxY + 39);
+        ctx.restore();
+      }
+
       // Animated equalizer bars beside Kaaji while speaking
       if (playing) {
         for (let b = 0; b < 5; b++) {
-          const bh = 8 + Math.abs(Math.sin(t * 9 + b * 1.15)) * 26;
-          ctx.fillStyle = b % 2 === 0 ? "#22d3ee" : "#a855f7";
+          const bh = 8 + Math.abs(Math.sin(t * 9.5 + b * 1.15)) * 26;
+          ctx.fillStyle = b % 2 === 0 ? mood.glow : mood.warm;
           ctx.beginPath();
-          ctx.roundRect(W - 196 + b * 7, H - 78 - bh, 4.5, bh, 2);
+          ctx.roundRect(W - 196 + b * 7, H - 86 - bh, 4.5, bh, 2);
           ctx.fill();
         }
       }
 
       // Animated Kaaji the Rhinoceros Teacher PIP badge (bottom-right)
-      const bounce = playing ? Math.sin(t * 7.5) * 4 : Math.sin(t * 2) * 2;
-      const kx = W - 102, ky = H - 100 + bounce, kr = 56;
       if (playing) {
-        const pulseR = kr + 6 + (Math.sin(t * 9) * 0.5 + 0.5) * 10;
-        ctx.strokeStyle = "#22d3ee99";
-        ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(kx, ky, pulseR, 0, Math.PI * 2); ctx.stroke();
+        for (let rr = 0; rr < 2; rr++) {
+          const pulseR = kr + 6 + ((t * 28 + rr * 14) % 24);
+          ctx.strokeStyle = `rgba(56,189,248,${Math.max(0, 0.72 - (pulseR - kr) / 34)})`;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.arc(kx, ky, pulseR, 0, Math.PI * 2); ctx.stroke();
+        }
       }
       ctx.save();
       ctx.beginPath(); ctx.arc(kx, ky, kr, 0, Math.PI * 2); ctx.clip();
@@ -1079,31 +1354,37 @@ window.AtlasStudio = (() => {
         ctx.fillStyle = "#312e81"; ctx.fillRect(kx - kr, ky - kr, kr * 2, kr * 2);
       }
       ctx.restore();
-      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 3;
+      ctx.strokeStyle = mood.glow; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(kx, ky, kr, 0, Math.PI * 2); ctx.stroke();
 
       // Kaaji name tag
       ctx.fillStyle = "rgba(9,14,30,0.88)";
-      ctx.beginPath(); ctx.roundRect(kx - 52, ky + kr - 10, 104, 24, 12); ctx.fill();
-      ctx.fillStyle = "#fde047";
-      ctx.font = "700 11.5px 'Segoe UI', sans-serif";
+      ctx.beginPath(); ctx.roundRect(kx - 56, ky + kr - 10, 112, 24, 12); ctx.fill();
+      ctx.fillStyle = mood.warm;
+      ctx.font = "700 11.2px 'Segoe UI', sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(playing ? "Kaaji • Speaking" : "Kaaji • Teacher", kx, ky + kr + 6);
+      ctx.fillText(playing ? "Kaaji • Explaining" : "Kaaji • Teacher", kx, ky + kr + 6);
       ctx.textAlign = "left";
 
-      // Animated LIVE 3D badge (top-right)
-      ctx.fillStyle = "rgba(15,23,42,0.72)";
-      ctx.beginPath(); ctx.roundRect(W - 146, 18, 126, 26, 13); ctx.fill();
-      ctx.fillStyle = playing ? (Math.sin(t * 7) > 0 ? "#ef4444" : "#f87171") : "#38bdf8";
-      ctx.beginPath(); ctx.arc(W - 128, 31, 4.5, 0, Math.PI * 2); ctx.fill();
+      // Animated LIVE 3D badge + Demo Beat Dots (top-right)
+      ctx.fillStyle = "rgba(15,23,42,0.78)";
+      ctx.beginPath(); ctx.roundRect(W - 186, 18, 166, 28, 14); ctx.fill();
+      ctx.fillStyle = playing ? (Math.sin(t * 7) > 0 ? "#ef4444" : "#f87171") : mood.glow;
+      ctx.beginPath(); ctx.arc(W - 168, 32, 4.5, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#f1f5f9"; ctx.font = "800 10.5px 'Segoe UI', sans-serif";
-      ctx.fillText(playing ? "ANIMATED 3D" : "READY • 3D", W - 116, 35);
+      ctx.fillText(mood.label, W - 156, 36);
+      // Beat progress dots
+      const dotCount = Math.min(6, Math.max(2, partCount));
+      for (let d = 0; d < dotCount; d++) {
+        ctx.fillStyle = d === (activePartIdx % dotCount) ? mood.warm : "rgba(255,255,255,0.28)";
+        ctx.beginPath(); ctx.arc(W - 62 + d * 8.5, 32, d === (activePartIdx % dotCount) ? 3.2 : 2.3, 0, Math.PI * 2); ctx.fill();
+      }
 
-      // Smooth cinematic scene-transition sweep
-      if (sceneElapsed < 480) {
-        const wipe = 1 - sceneElapsed / 480;
-        ctx.fillStyle = `rgba(56,189,248,${wipe * 0.22})`;
-        ctx.fillRect(W * (1 - wipe), 0, W * wipe * 0.35, H);
+      // Smooth holographic beat/scene transition sweep!
+      if (beatElapsed < 540) {
+        const wipe = 1 - beatElapsed / 540;
+        ctx.fillStyle = mood.glow + Math.round(wipe * 42).toString(16).padStart(2, "0");
+        ctx.fillRect(W * (1 - wipe), 0, Math.max(12, W * wipe * 0.28), H);
       }
 
       // Progress bar
@@ -1151,6 +1432,8 @@ window.AtlasStudio = (() => {
       $("#vidCheckpoint").classList.add("hidden");
       const sc = activeVideo.scenes[0];
       sceneDur = Math.max(6000, Math.min(18000, sc.narration.length * 62)) / speed;
+      const parts = window.AtlasVoice ? window.AtlasVoice.splitSentences(sc.narration) : [sc.narration];
+      triggerBeatChange(0, parts[0] || sc.narration, 0, Math.max(1, parts.length));
       playing = autoplay;
       $("#vidPlayBtn").innerHTML = playing ? "&#10074;&#10074; Pause" : "&#9654; Play";
       updateMetaUI();
@@ -1209,7 +1492,19 @@ window.AtlasStudio = (() => {
     });
     $("#vidVoicePick")?.addEventListener("change", e => {
       selectedVoiceURI = e.target.value;
+      window.AtlasVoice?.setSavedURI?.(selectedVoiceURI);
       if (playing) speakScene(activeVideo.scenes[sceneIdx]);
+    });
+    $("#vidTestVoiceBtn")?.addEventListener("click", () => {
+      const sample = "Hello! I am Kaaji, your friendly Atlas Academy teacher. Watch the 3D screen change as I explain every concept clearly!";
+      if (window.AtlasVoice) {
+        window.AtlasVoice.speakText(sample, { lang: "en-IN", rate: speed, voiceURI: selectedVoiceURI });
+      } else if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(sample);
+        u.rate = 0.96; u.pitch = 1.0;
+        window.speechSynthesis.speak(u);
+      }
     });
     $("#vidSpeed").addEventListener("change", e => {
       speed = parseFloat(e.target.value);

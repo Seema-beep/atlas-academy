@@ -120,15 +120,19 @@ window.AtlasAIHub = (() => {
 
   function speakText(text, lang = "en-IN", onEnd = null) {
     try {
+      if (window.AtlasVoice) {
+        window.AtlasVoice.speakText(text, { lang, rate: 0.98, onEnd });
+        return;
+      }
       if (!window.speechSynthesis) { onEnd?.(); return; }
       window.speechSynthesis.cancel();
       const clean = String(text || "").replace(/[*_`#]+/g, "").replace(/\n+/g, ". ");
       const u = new SpeechSynthesisUtterance(clean.slice(0, 700));
       u.lang = lang;
-      u.rate = 1.0;
-      u.pitch = 1.03;
+      u.rate = 0.96;
+      u.pitch = 1.0;
       const vs = window.speechSynthesis.getVoices() || [];
-      const pick = vs.find(v => v.lang?.toLowerCase().startsWith(lang.slice(0, 2).toLowerCase()) && /natural|neural|google|aria|neerja|prabhat|samantha/i.test(v.name))
+      const pick = vs.find(v => v.lang?.toLowerCase().startsWith(lang.slice(0, 2).toLowerCase()) && /Online\s*\(Natural\)|natural|neural|google|aria|neerja|prabhat|samantha/i.test(v.name))
         || vs.find(v => v.lang?.toLowerCase().startsWith(lang.slice(0, 2).toLowerCase()));
       if (pick) u.voice = pick;
       if (onEnd) u.onend = onEnd;
