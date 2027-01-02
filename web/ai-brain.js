@@ -71,17 +71,33 @@ ${student}`;
     return parts.join("").trim();
   }
 
+  // Owner's secure server-side Gemini proxy URL (holds GEMINI_API_KEY secretly on the server!).
+  // Leave empty to auto-use "/.netlify/functions/gemini-chat" on Netlify,
+  // or set window.ATLAS_GEMINI_PROXY_URL to your deployed Cloudflare Worker / Netlify / Vercel proxy URL
+  // so GitHub Pages visitors are ALL powered by YOUR Gemini API key safely with zero key exposure!
+  const GEMINI_PROXY_URL = () => (window.ATLAS_GEMINI_PROXY_URL || "").trim();
+
   async function askGemini(message) {
     const historySnippet = chatHistory.slice(-6).map(h => `${h.role === "user" ? "Student" : "Kaaji"}: ${h.text.slice(0, 350)}`).join("\n");
     const fullInput = historySnippet ? `${historySnippet}\nStudent: ${message}` : message;
 
-    // 1. Try secure Netlify Function proxy (zero key in browser!)
-    if (proxyAvailable !== false && !/github\.io$/i.test(location.hostname) && !/^(localhost|127\.0\.0\.1)$/i.test(location.hostname)) {
+    // 1. Try owner's secure server-side Gemini proxy (powers ALL students with owner's GEMINI_API_KEY!)
+    const customProxy = GEMINI_PROXY_URL();
+    const targetProxy = customProxy || (
+      !/github\.io$/i.test(location.hostname) && !/^(localhost|127\.0\.0\.1)$/i.test(location.hostname)
+        ? "/.netlify/functions/gemini-chat"
+        : ""
+    );
+    if (targetProxy && proxyAvailable !== false) {
       try {
-        const res = await fetch("/.netlify/functions/gemini-chat", {
+        const res = await fetch(targetProxy, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message, history: chatHistory.slice(-6) })
+          body: JSON.stringify({
+            message,
+            history: chatHistory.slice(-6),
+            pageContext: buildAtlasSystemInstruction().slice(0, 800)
+          })
         });
         if (res.ok) {
           proxyAvailable = true;
@@ -307,8 +323,9 @@ ${student}`;
   function updateHeaderSubtitle() {
     const sub = document.querySelector("#kaajiDockPanel .kd-head div div:nth-child(2)");
     if (!sub) return;
-    const hasKey = !!getUserGeminiKey() || proxyAvailable === true;
-    sub.textContent = hasKey ? `✨ Powered by Gemini (${MODEL_ID}) • Atlas Tutor` : `Ask Kaaji AI • Tap ⚙ to connect Gemini`;
+    const hasProxy = !!GEMINI_PROXY_URL() || proxyAvailable === true;
+    const hasKey = !!getUserGeminiKey() || hasProxy;
+    sub.textContent = hasKey ? `✨ Powered by Gemini (${MODEL_ID}) • Atlas Tutor` : `Ask Kaaji • 20 Subjects & 18 Labs`;
   }
 
   function enhanceKaajiDock() {
