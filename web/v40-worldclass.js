@@ -86,7 +86,7 @@
       subjects: subs.length,
       lessons,
       videos: lessons + 6,
-      labs: window.AtlasLabs?.LAB_CATALOG?.length || 18,
+      labs: window.AtlasLabs?.LAB_CATALOG?.length || 22,
       quizzes: (window.ATLAS_QUIZZES || []).length,
       cards: (window.ATLAS_FLASHCARDS || []).length,
       paidCount,

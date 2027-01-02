@@ -22,7 +22,7 @@
     { id: "quiz-rookie", icon: "⚡", name: "Quiz Challenger", desc: "Finish your first quiz run.", check: s => s.quizzesTaken >= 1 },
     { id: "quiz-ace", icon: "🎯", name: "Sharp Shooter", desc: "Score 90%+ on a quiz (5+ questions).", check: s => s.bestQuizPct >= 90 },
     { id: "lab-rat", icon: "🧪", name: "Lab Explorer", desc: "Open 3 different interactive labs.", check: s => s.visitedLabs.length >= 3 },
-    { id: "all-labs", icon: "🔬", name: "Mad Scientist", desc: "Try all 18 interactive labs.", check: s => s.visitedLabs.length >= 18 },
+    { id: "all-labs", icon: "🔬", name: "Mad Scientist", desc: "Try all 22 interactive labs.", check: s => s.visitedLabs.length >= 22 },
     { id: "fc-start", icon: "🗂", name: "Memory Spark", desc: "Review 10 flashcards.", check: s => s.flashcardsReviewed >= 10 },
     { id: "fc-author", icon: "✍️", name: "Card Creator", desc: "Create a custom flashcard.", check: s => s.customCards.length >= 1 },
     { id: "note-taker", icon: "📝", name: "Chronicler", desc: "Save 2 study notes.", check: s => s.notes.length >= 2 },
@@ -57,7 +57,7 @@
           id: "welcome-note",
           title: "Welcome to Atlas Academy!",
           updatedAt: Date.now(),
-          body: "Use this space for your personal study notes, summaries, and Feynman-style explanations.\n\nQuick tips:\n- Press Ctrl+K anytime to jump to any lesson, element, formula, or glossary term.\n- Explore 24 subjects, 18 interactive labs, 164 animated 3D Kaaji videos & 12 free + 16 paid courses.\n- Review due flashcards daily to build unstoppable long-term memory!\n"
+          body: "Use this space for your personal study notes, summaries, and Feynman-style explanations.\n\nQuick tips:\n- Press Ctrl+K anytime to jump to any lesson, element, formula, or glossary term.\n- Explore 24 subjects, 22 interactive labs (incl. NCERT labs), 291 animated 3D Kaaji videos & 12 free + 16 paid + 10 NCERT courses.\n- Review due flashcards daily to build unstoppable long-term memory!\n"
         }
       ],
       pomoSessions: 0,

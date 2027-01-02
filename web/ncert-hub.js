@@ -98,6 +98,20 @@ window.AtlasNCERT = (() => {
     };
   }
 
+  function matchLab(ch) {
+    const t = String(ch.title || "").toLowerCase();
+    if (/acid|base|salt|ph /.test(t)) return "ncert-ph";
+    if (/magnet|solenoid/.test(t)) return "ncert-magnet";
+    if (/states of water|particulate|matter in our surroundings/.test(t)) return "ncert-states";
+    if (/heron|quadratic|baudhāyana|pythagoras|applications of trigonometry/.test(t)) return "ncert-coord";
+    if (/light|mirror|lens/.test(t)) return "optics";
+    if (/sound/.test(t)) return "waves";
+    if (/electric|circuit/.test(t)) return "circuits";
+    if (/earth, moon|beyond earth|keeping time with the skies/.test(t)) return "solar";
+    if (/life processes in animals|human eye|control and coordination/.test(t)) return "anatomy";
+    return null;
+  }
+
   function render(container, { onNavigate, onXP, openModal, toast, state, onSave }) {
     const courses = window.ATLAS_NCERT || [];
     const totalChapters = courses.reduce((a, c) => a + c.chapters.length, 0);
@@ -176,7 +190,10 @@ window.AtlasNCERT = (() => {
                           <div class="muted" style="font-size:11px;line-height:1.4;margin-top:2px">${esc(ch.summary)}</div>
                           <div class="mono" style="font-size:10.5px;color:#67e8f9;margin-top:3px">${esc(ch.formula)}</div>
                         </div>
-                        <button class="btn btn-sm btn-primary" data-nvid="${course.id}:${ch.n}" style="padding:5px 8px;font-size:11px;flex-shrink:0" title="Watch Animated Kaaji Video">&#127916; Video</button>
+                        <div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0">
+                          <button class="btn btn-sm btn-primary" data-nvid="${course.id}:${ch.n}" style="padding:5px 8px;font-size:11px" title="Watch Animated Kaaji Video">&#127916; Video</button>
+                          ${matchLab(ch) ? `<button class="btn btn-sm" data-nlab="${matchLab(ch)}" style="padding:4px 8px;font-size:10.5px" title="Open Matching Interactive Lab">🧪 Lab</button>` : ""}
+                        </div>
                       </div>
                     `;
                   }).join("")}
@@ -222,6 +239,9 @@ window.AtlasNCERT = (() => {
         const course = courses.find(c => c.id === cid);
         const ch = course?.chapters.find(x => x.n === Number(chNum));
         if (course && ch) onNavigate("videos", { videoObj: buildNCERTVideo(course, ch) });
+      }));
+      container.querySelectorAll("[data-nlab]").forEach(btn => btn.addEventListener("click", () => {
+        onNavigate("labs", { labId: btn.dataset.nlab });
       }));
 
       container.querySelectorAll("[data-nplay-first]").forEach(btn => btn.addEventListener("click", () => {

@@ -22,7 +22,7 @@
   function getStats() {
     const subs = window.ATLAS_SUBJECTS || [];
     const lessons = subs.reduce((a, s) => a + (s.lessons?.length || 0), 0) || 158;
-    const labs = window.AtlasLabs?.LAB_CATALOG?.length || 18;
+    const labs = window.AtlasLabs?.LAB_CATALOG?.length || 22;
     const quizzes = (window.ATLAS_QUIZZES || []).length || 231;
     const cards = (window.ATLAS_FLASHCARDS || []).length || 172;
     const elements = (window.ATLAS_ELEMENTS || []).length || 118;
