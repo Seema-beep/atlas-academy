@@ -299,6 +299,7 @@
     dashboard: "Home Hub",
     aihub: "Atlas AI Learning Hub (5 AI Pillars)",
     studios: "Atlas Specialized Studios (6–11)",
+    arena: "Atlas Arena — Leaderboard, Challenges, Science Fair & Missions",
     library: "Subjects & Lessons",
     courses: "Courses & Pro Masterclasses",
     explore: "EXPLORE COURSES — Public Marketplace",
@@ -426,6 +427,17 @@
       case "ultimate":
         window.AtlasUltimate.renderArena(content, {
           state, onSave: scheduleSave, onXP: awardXP, toast
+        });
+        break;
+      case "arena":
+        window.AtlasArena?.render(content, {
+          state,
+          onSave: scheduleSave,
+          onNavigate: navigate,
+          onXP: (amt, key, silent) => awardXP(amt, key, silent),
+          openModal: openInfoModal,
+          toast,
+          initialTab: opts.arenaTab || "leaderboard"
         });
         break;
       case "games":
