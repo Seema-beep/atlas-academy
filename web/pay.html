@@ -233,8 +233,11 @@
 
     <div class="qr-card" id="qrCard">
       <img id="qrImg" alt="Scan UPI QR to pay 7005695397@axl" />
-      <div class="qr-cap" id="qrCap">Scan with PhonePe, Google Pay, Paytm or BHIM &amp; enter exact amount manually</div>
-      <div style="font-size:11px;color:#475569;margin-top:4px">If your app blocks screen-QR scans for security, tap <strong>Copy UPI ID</strong> above and pay <strong>7005695397@axl</strong> directly inside your UPI app.</div>
+      <div class="qr-cap" id="qrCap">Scan to auto-fill amount &amp; message</div>
+      <div style="margin-top:7px">
+        <button type="button" id="qrModeToggle" class="copy-btn" style="font-size:11px;padding:4px 10px">App declined scan? Switch to Basic QR</button>
+      </div>
+      <div style="font-size:11px;color:#475569;margin-top:5px" id="qrHint">Amount &amp; message are pre-filled automatically. If your UPI app declines personal pre-filled QRs, tap the button above or copy <strong>7005695397@axl</strong>.</div>
     </div>
 
     <div class="btn-grid">
@@ -274,25 +277,37 @@
     document.getElementById("courseTitle").textContent = course;
     document.getElementById("amountLabel").textContent = "₹" + amount;
 
-    // Clean alphanumeric note (avoids UPI security/syntax rejections from brackets, hyphens & symbols)
-    const safeCourse = course.replace(/[^a-zA-Z0-9 ]/g, "").trim().slice(0, 26) || "Atlas Course";
-    // Minimal NPCI-safe QR URI (NO pre-filled am= or special-char tn= on personal P2P UPI IDs,
-    // which triggers "declined due to security reasons" in PhonePe / GPay / Paytm!)
-    const qrUri = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=AtlasAcademy&cu=INR`;
-    // Direct app-intent URI (clean note + amount)
-    const qs = `pa=${encodeURIComponent(UPI_ID)}&pn=AtlasAcademy&cu=INR&tn=${encodeURIComponent(safeCourse)}`;
-    const upiUri = `upi://pay?${qs}`;
+    // Clean alphanumeric message (no brackets, hyphens, or symbols that break UPI apps)
+    const amtFixed = Number(amount).toFixed(2);
+    const safeCourse = course.replace(/[^a-zA-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim().slice(0, 26) || "Atlas Course";
+    const safeNote = `Atlas Academy ${safeCourse}`.slice(0, 40);
+    const fullQs = `pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent("Atlas Academy")}&am=${encodeURIComponent(amtFixed)}&cu=INR&tn=${encodeURIComponent(safeNote)}`;
+    const basicQs = `pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent("Atlas Academy")}&cu=INR`;
+    const upiUri = `upi://pay?${fullQs}`;
+    const basicUri = `upi://pay?${basicQs}`;
 
-    document.getElementById("qrCap").textContent = `Scan with any UPI app, then enter exact amount: ₹${amount}`;
     document.getElementById("payAnyUPI").href = upiUri;
-    document.getElementById("payPhonePe").href = `phonepe://pay?${qs}`;
-    document.getElementById("payGPay").href = `tez://upi/pay?${qs}`;
-    document.getElementById("payPaytm").href = `paytmmp://pay?${qs}`;
+    document.getElementById("payPhonePe").href = `phonepe://pay?${fullQs}`;
+    document.getElementById("payGPay").href = `tez://upi/pay?${fullQs}`;
+    document.getElementById("payPaytm").href = `paytmmp://pay?${fullQs}`;
 
-    // Crisp scannable UPI QR with generous quiet zone & medium error correction
     const qrImg = document.getElementById("qrImg");
+    const qrCap = document.getElementById("qrCap");
+    const qrToggle = document.getElementById("qrModeToggle");
+    let useBasicQr = false;
+    function renderQr() {
+      const targetUri = useBasicQr ? basicUri : upiUri;
+      qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=12&ecc=M&data=${encodeURIComponent(targetUri)}`;
+      qrCap.textContent = useBasicQr
+        ? `Basic QR (if declined) — enter ₹${amount} manually`
+        : `Scan to auto-fill ₹${amount} • "${safeNote}"`;
+      qrToggle.textContent = useBasicQr
+        ? `Switch back to Auto-Fill QR (₹${amount})`
+        : "App declined scan? Switch to Basic QR";
+    }
     qrImg.onerror = () => { document.getElementById("qrCard").style.display = "none"; };
-    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=12&ecc=M&data=${encodeURIComponent(qrUri)}`;
+    qrToggle.addEventListener("click", () => { useBasicQr = !useBasicQr; renderQr(); });
+    renderQr();
 
     const toastEl = document.getElementById("toast");
     function showToast(msg) {
