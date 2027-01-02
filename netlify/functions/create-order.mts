@@ -23,6 +23,7 @@ const CATALOG_PRICES_INR: Record<string, number> = {
   "pro-creator-brand": 149,
   "olympiad-pack-699": 699,
   "jee-models-2399": 2399,
+  "neet-models-2399": 2399,
 };
 
 export default async (req: Request) => {

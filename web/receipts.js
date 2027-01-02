@@ -133,7 +133,7 @@
     return receipt;
   }
 
-  const DIRECT_ONLY_IDS = ["jee-models-2399"];
+  const DIRECT_ONLY_IDS = ["jee-models-2399", "neet-models-2399"];
 
   function hasDirectPurchase(itemId) {
     if (!itemId) return false;

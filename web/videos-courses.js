@@ -1458,6 +1458,24 @@ window.AtlasStudio = (() => {
         `;
       })()}
 
+      <!-- 🩺 STANDALONE NEET MODELS PAID PRO APP (₹2,399 DIRECT PURCHASE ONLY) -->
+      ${(() => {
+        const neetUnlocked = !!window.AtlasReceipts?.hasDirectPurchase?.("neet-models-2399");
+        return `
+          <div class="card mb-2" style="background:linear-gradient(125deg,#052e16,#064e3b,#1e1b4b); border:2px solid ${neetUnlocked ? "#34d399" : "#10b981"}; padding:18px 22px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px; color:#f8fafc">
+            <div>
+              <div class="row" style="gap:6px;margin-bottom:4px">
+                <span class="chip ${neetUnlocked ? "success" : "warn"}">${neetUnlocked ? "✓ DIRECTLY PURCHASED" : "🔒 ₹2,399 ONLY • DIRECT PURCHASE"}</span>
+                <span class="chip" style="background:rgba(239,68,68,0.2);border-color:#ef4444;color:#fecaca">NOT IN SUBSCRIPTIONS</span>
+              </div>
+              <h3 style="margin:2px 0;color:#fff">🩺 NEET Models — Paid Pro Course App (24 Visual Models + 3 Simulators)</h3>
+              <div style="font-size:12.5px;color:#e2e8f0">Standalone Biology, Chemistry &amp; Physics NEET UG app — unlocked strictly by paying ₹2,399 directly.</div>
+            </div>
+            <button class="btn btn-sm btn-primary" id="openNeetAppBtn" style="background:linear-gradient(135deg,#059669,#10b981);color:#052e16;font-weight:900">${neetUnlocked ? "🩺 Open NEET Models App →" : "🔒 View Locked App (₹2,399) →"}</button>
+          </div>
+        `;
+      })()}
+
       <!-- ₹49 Courses Section -->
       <div class="row-between mb-1">
         <h2>💎 Special ₹49 Starter Packs <span class="chip success" style="margin-left:8px">${window.ATLAS_RUPEE49_COURSES.length} Packs • ₹49 Each</span></h2>
@@ -2007,6 +2025,9 @@ window.AtlasStudio = (() => {
     });
     container.querySelector("#openJeeAppBtn")?.addEventListener("click", () => {
       onNavigate("jee");
+    });
+    container.querySelector("#openNeetAppBtn")?.addEventListener("click", () => {
+      onNavigate("neet");
     });
     container.querySelector("#openMyReceiptsBtn")?.addEventListener("click", () => {
       window.AtlasReceipts?.openMyReceipts?.(openModal);

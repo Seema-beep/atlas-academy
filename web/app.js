@@ -301,6 +301,7 @@
     courses: "Courses & Pro Masterclasses",
     ncert: "NCERT Class 6–10 Hub (ncert.nic.in)",
     jee: "JEE Models — Paid Pro Course App (₹2,399)",
+    neet: "NEET Models — Paid Pro Course App (₹2,399)",
     teachers: "Teachers' Course Run — Coming Soon",
     videos: "AI Interactive Video Studio",
     ppt: "Notes-Ready Slides & PPT Decks",
@@ -360,6 +361,16 @@
         break;
       case "jee":
         window.AtlasJEE?.render(content, {
+          state,
+          onSave: scheduleSave,
+          onNavigate: navigate,
+          onXP: (amt, key, silent) => awardXP(amt, key, silent),
+          openModal: openInfoModal,
+          toast
+        });
+        break;
+      case "neet":
+        window.AtlasNEET?.render(content, {
           state,
           onSave: scheduleSave,
           onNavigate: navigate,

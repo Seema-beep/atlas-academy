@@ -276,7 +276,7 @@
 
   <div class="toast" id="toast">Copied!</div>
 
-  <script src="receipts.js?v=44"></script>
+  <script src="receipts.js?v=45"></script>
   <script>
     // =========================================================================
     // TO ENABLE LIVE CARD / DEBIT CARD CHECKOUT:
@@ -291,6 +291,7 @@
 
     const FIXED_PRICES = {
       "jee-models-2399": 2399,
+      "neet-models-2399": 2399,
       "olympiad-pack-699": 699,
       "winter-rs1-special": 1
     };
@@ -467,7 +468,9 @@
           });
       const openUrl = itemId === "jee-models-2399"
         ? `index.html?view=jee`
-        : `index.html?view=courses&unlockOpen=${encodeURIComponent(itemId)}`;
+        : itemId === "neet-models-2399"
+          ? `index.html?view=neet`
+          : `index.html?view=courses&unlockOpen=${encodeURIComponent(itemId)}`;
       const openBtn = document.getElementById("openUnlockedBtn");
       if (openBtn) openBtn.href = openUrl;
       document.getElementById("successCard").style.display = "block";

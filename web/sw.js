@@ -1,4 +1,4 @@
-const CACHE = "atlas-academy-v44";
+const CACHE = "atlas-academy-v45";
 const ASSETS = [
   "./",
   "./index.html",
@@ -15,6 +15,7 @@ const ASSETS = [
   "./teachers-run.js",
   "./ncert-hub.js",
   "./jee-models.js",
+  "./neet-models.js",
   "./app.js",
   "./director.js",
   "./ultimate.js",
