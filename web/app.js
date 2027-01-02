@@ -298,6 +298,7 @@
   const VIEW_TITLES = {
     dashboard: "Home Hub",
     aihub: "Atlas AI Learning Hub (5 AI Pillars)",
+    studios: "Atlas Specialized Studios (6–11)",
     library: "Subjects & Lessons",
     courses: "Courses & Pro Masterclasses",
     explore: "EXPLORE COURSES — Public Marketplace",
@@ -349,6 +350,14 @@
           onNavigate: navigate,
           onXP: (amt, key, silent) => awardXP(amt, key, silent),
           toast
+        });
+        break;
+      case "studios":
+        window.AtlasStudios?.render(content, {
+          onNavigate: navigate,
+          onXP: (amt, key, silent) => awardXP(amt, key, silent),
+          toast,
+          initialTab: opts.studioTab || "research"
         });
         break;
       case "library": renderLibrary(content); break;
