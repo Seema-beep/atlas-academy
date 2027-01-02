@@ -300,6 +300,7 @@
     aihub: "Atlas AI Learning Hub (5 AI Pillars)",
     studios: "Atlas Specialized Studios (6–11)",
     arena: "Atlas Arena — Leaderboard, Challenges, Science Fair & Missions",
+    future: "Future & Careers — Explorer, Skills, Portfolio & Innovation Lab",
     library: "Subjects & Lessons",
     courses: "Courses & Pro Masterclasses",
     explore: "EXPLORE COURSES — Public Marketplace",
@@ -438,6 +439,17 @@
           openModal: openInfoModal,
           toast,
           initialTab: opts.arenaTab || "leaderboard"
+        });
+        break;
+      case "future":
+        window.AtlasFuture?.render(content, {
+          state,
+          onSave: scheduleSave,
+          onNavigate: navigate,
+          onXP: (amt, key, silent) => awardXP(amt, key, silent),
+          openModal: openInfoModal,
+          toast,
+          initialTab: opts.futureTab || "careers"
         });
         break;
       case "games":

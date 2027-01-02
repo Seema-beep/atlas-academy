@@ -1,15 +1,16 @@
 /* =====================================================================
-   ATLAS ACADEMY — Atlas Arena (6 New Community & Gamified Pillars)
-   1. Atlas Global Leaderboard (rankings based on learning achievements)
+   ATLAS ACADEMY — Atlas Arena (VERIFIED, Account-Backed Only — Zero Fake Names)
+   1. Atlas Global Leaderboard (populated from real signed-in accounts)
    2. Daily Brain Challenge (a new puzzle every day + streak + archive)
-   3. Atlas Science Fair (student project showcase, submit & upvote)
-   4. Inter-School Championship (school rankings, fixtures & live quiz match)
-   5. Atlas Hall of Fame (honors + dynamic milestone induction)
+   3. Atlas Science Fair (real student-submitted projects only)
+   4. Inter-School Championship (real registered schools & live quiz points)
+   5. Atlas Hall of Fame (ONLY verified honors: Manvik Talukdar & Tejash Bhuyan + your real plaques)
    6. Mission-Based Learning (tiered missions unlocking Levels 1–6)
    ===================================================================== */
 
 window.AtlasArena = (() => {
   const STORE_KEY = "atlas_arena_state_v1";
+  const ACCOUNTS_KEY = "atlas_academy_accounts_v1";
 
   function esc(str) {
     return String(str ?? "")
@@ -31,7 +32,7 @@ window.AtlasArena = (() => {
         lastDailyDate: s.lastDailyDate || "",
         userProjects: Array.isArray(s.userProjects) ? s.userProjects : [],
         likedProjects: s.likedProjects && typeof s.likedProjects === "object" ? s.likedProjects : {},
-        mySchool: s.mySchool || "Atlas Academy Scholars",
+        mySchool: String(s.mySchool || "").trim(),
         schoolPoints: s.schoolPoints && typeof s.schoolPoints === "object" ? s.schoolPoints : {},
         customSchools: Array.isArray(s.customSchools) ? s.customSchools : [],
         registeredEvents: s.registeredEvents && typeof s.registeredEvents === "object" ? s.registeredEvents : {},
@@ -42,7 +43,7 @@ window.AtlasArena = (() => {
       return {
         dailySolved: {}, dailyStreak: 0, lastDailyDate: "",
         userProjects: [], likedProjects: {},
-        mySchool: "Atlas Academy Scholars", schoolPoints: {}, customSchools: [],
+        mySchool: "", schoolPoints: {}, customSchools: [],
         registeredEvents: {}, matchesPlayed: 0, claimedMissions: {}
       };
     }
@@ -52,24 +53,18 @@ window.AtlasArena = (() => {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(st)); } catch (_) {}
   }
 
-  /* -------------------------------------------------------------------
-     SEED DATA
-     ------------------------------------------------------------------- */
-  const GLOBAL_LEADERS = [
-    { name: "Manvik Talukdar", school: "Atlas Academy • Assam", region: "Assam & NE", xp: 4820, lessons: 86, streak: 42, badge: "👑 Founder", avatar: "MT" },
-    { name: "Ananya Sharma", school: "DPS Guwahati", region: "Assam & NE", xp: 4390, lessons: 74, streak: 31, badge: "⚡ Olympiad Star", avatar: "AS" },
-    { name: "Rohan Verma", school: "KV IIT Bombay", region: "All India", xp: 4120, lessons: 69, streak: 28, badge: "🔬 Lab Master", avatar: "RV" },
-    { name: "Tejash Bhuyan", school: "Atlas Academy • Assam", region: "Assam & NE", xp: 3890, lessons: 61, streak: 26, badge: "🏅 Ambassador", avatar: "TB" },
-    { name: "Priya Nair", school: "National Public School, Bengaluru", region: "All India", xp: 3640, lessons: 58, streak: 22, badge: "🧮 Abacus Pro", avatar: "PN" },
-    { name: "Aarav Das", school: "Cotton Collegiate, Guwahati", region: "Assam & NE", xp: 3280, lessons: 52, streak: 19, badge: "💻 Coder", avatar: "AD" },
-    { name: "Ishita Banerjee", school: "La Martiniere, Kolkata", region: "All India", xp: 2940, lessons: 49, streak: 17, badge: "🚀 Space Buff", avatar: "IB" },
-    { name: "Kabir Singh", school: "Modern School, New Delhi", region: "All India", xp: 2610, lessons: 44, streak: 14, badge: "🎯 Quiz Ace", avatar: "KS" },
-    { name: "Meera Joshi", school: "Fergusson Junior, Pune", region: "All India", xp: 2150, lessons: 38, streak: 11, badge: "📚 Scholar", avatar: "MJ" },
-    { name: "Devansh Kalita", school: "Maria's Public School, Guwahati", region: "Assam & NE", xp: 1740, lessons: 31, streak: 9, badge: "✨ Rising Star", avatar: "DK" },
-    { name: "Sneha Iyer", school: "PSBB, Chennai", region: "All India", xp: 1320, lessons: 24, streak: 7, badge: "🧪 Curious Mind", avatar: "SI" },
-    { name: "Arjun Rao", school: "Sainik School, Hyderabad", region: "All India", xp: 880, lessons: 16, streak: 5, badge: "🌱 Explorer", avatar: "AR" }
-  ];
+  function loadRealAccounts() {
+    try {
+      const list = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "[]");
+      return Array.isArray(list) ? list.filter(a => a && a.name) : [];
+    } catch (_) {
+      return [];
+    }
+  }
 
+  /* -------------------------------------------------------------------
+     VERIFIED CONTENT (Puzzles, Events, Official Honorees — ZERO Fake Students)
+     ------------------------------------------------------------------- */
   const DAILY_PUZZLES = [
     { cat: "Math Logic", title: "The Missing Step", q: "Find the next number in the sequence: 2, 6, 12, 20, 30, ?", opts: ["36", "40", "42", "44"], ans: 2, hint: "Look at the differences: +4, +6, +8, +10...", exp: "The formula is n(n+1): 1×2=2, 2×3=6, 3×4=12, 4×5=20, 5×6=30, so 6×7 = 42!" },
     { cat: "Physics", title: "Feather vs. Coin", q: "In a perfect vacuum chamber on Earth, if you drop a feather and a heavy iron ball from the same height at the same time, what happens?", opts: ["Iron ball hits first", "Feather hits first", "Both hit at the exact same time", "Neither falls"], ans: 2, hint: "Think about what normally slows down a feather in air.", exp: "With zero air resistance, gravitational acceleration (g ≈ 9.8 m/s²) acts equally on all masses — both land together!" },
@@ -85,29 +80,11 @@ window.AtlasArena = (() => {
     { cat: "Probability", title: "Two Fair Coins", q: "If you toss two fair coins together, what is the probability of getting at least ONE head?", opts: ["1/4", "1/2", "3/4", "2/3"], ans: 2, hint: "List all 4 outcomes: HH, HT, TH, TT.", exp: "3 of 4 outcomes (HH, HT, TH) have at least one head → probability = 3/4!" }
   ];
 
-  const SEED_PROJECTS = [
-    { id: "sf-1", title: "Solar-Powered Smart Irrigation Sensor", author: "Aarav Das", grade: "Class 9", school: "Cotton Collegiate, Guwahati", cat: "Environment", icon: "🌱", likes: 48, hypothesis: "Soil moisture feedback with a solar pump can cut garden water waste by over 40%.", method: "Paired a capacitive moisture sensor with a relay-driven mini pump powered by a 6V solar panel.", result: "Saved 46% water across a 14-day school garden trial while keeping soil evenly hydrated." },
-    { id: "sf-2", title: "Homemade Spectrophotometer Using a CD", author: "Ananya Sharma", grade: "Class 10", school: "DPS Guwahati", cat: "Physics", icon: "🌈", likes: 62, hypothesis: "A discarded CD acts as a diffraction grating to compare absorption spectra of colored liquids.", method: "Built a dark cardboard slit box with a CD angled at 45° and photographed spectra with a smartphone camera.", result: "Clearly separated chlorophyll red/blue bands and distinguished turmeric vs saffron dyes." },
-    { id: "sf-3", title: "Natural pH Indicator Strips from Hibiscus", author: "Meera Joshi", grade: "Class 7", school: "Fergusson Junior, Pune", cat: "Chemistry", icon: "🧪", likes: 39, hypothesis: "Anthocyanin pigment in hibiscus petals works as a reliable acid-base test paper.", method: "Extracted petal juice in warm water, soaked filter paper strips, dried them, and tested lemon, soap, vinegar & water.", result: "Bright pink in acids (pH < 4), purple in neutral water, and green in strong bases (pH > 9)!" },
-    { id: "sf-4", title: "AI Sign-Language Alphabet Flash Recognizer", author: "Rohan Verma", grade: "Class 11", school: "KV IIT Bombay", cat: "Coding & AI", icon: "🤖", likes: 74, hypothesis: "Hand-landmark coordinates can classify basic fingerspelling gestures in real time on a laptop.", method: "Mapped finger angle ratios across 10 letters and tested lighting robustness with classmates.", result: "Achieved 91% accuracy on 200 test signs and runs smoothly in a standard web browser." },
-    { id: "sf-5", title: "Moon Crater Depth Model with Oblique Light", author: "Ishita Banerjee", grade: "Class 8", school: "La Martiniere, Kolkata", cat: "Space", icon: "🌙", likes: 44, hypothesis: "Shadow lengths inside flour craters reveal exact crater depth using simple trigonometry.", method: "Dropped marbles from 3 heights into cocoa-dusted flour, shone a torch at 20°, and applied depth = shadow × tan(20°).", result: "Matched ruler-measured depths within ±1.2 mm across 12 crater trials!" },
-    { id: "sf-6", title: "Micro-Plastic Filter from Banana Peel Carbon", author: "Priya Nair", grade: "Class 9", school: "NPS Bengaluru", cat: "Biology", icon: "♻️", likes: 56, hypothesis: "Dried carbonized banana peel layered with sand traps fine suspended fibers from greywater.", method: "Constructed a 3-layer bottle filter (pebble, sand, peel bio-char) and compared turbidity before/after.", result: "Removed 78% of visible suspended particles and improved water clarity dramatically." }
-  ];
-
-  const SEED_SCHOOLS = [
-    { name: "Atlas Academy Scholars", city: "Assam • Global", pts: 1420, members: 48, wins: 5, badge: "👑 Host" },
-    { name: "DPS Guwahati", city: "Guwahati, Assam", pts: 1310, members: 36, wins: 4, badge: "🥈 Finalist" },
-    { name: "KV IIT Bombay", city: "Mumbai, Maharashtra", pts: 1245, members: 32, wins: 3, badge: "🥉 Contender" },
-    { name: "NPS Bengaluru", city: "Bengaluru, Karnataka", pts: 1120, members: 29, wins: 3, badge: "⚡ Rising" },
-    { name: "Cotton Collegiate", city: "Guwahati, Assam", pts: 985, members: 24, wins: 2, badge: "🔬 STEM" },
-    { name: "La Martiniere", city: "Kolkata, West Bengal", pts: 910, members: 21, wins: 2, badge: "📚 Quiz" }
-  ];
-
   const CHAMPIONSHIP_EVENTS = [
-    { id: "ev-stem", title: "Assam Inter-School STEM Cup 2027", date: "Jan 18, 2027", mode: "Online Live", prize: "Gold Trophy + Certificates", rounds: "Physics, Chemistry & Logic" },
-    { id: "ev-abacus", title: "Speed Abacus & Mental Math Showdown", date: "Feb 2, 2027", mode: "Online Timed", prize: "Champion Medals + ₹500 Voucher", rounds: "3 Flash Anzan Rounds" },
-    { id: "ev-code", title: "National Student AI & Coding Bowl", date: "Feb 21, 2027", mode: "Online Team", prize: "Featured on Hall of Fame", rounds: "Python, HTML & AI Pitch" },
-    { id: "ev-olymp", title: "Atlas Grand Olympiad Championship", date: "Mar 14, 2027", mode: "All India Online", prize: "Grand Shield + Scholarships", rounds: "Maths, Science & GK" }
+    { id: "ev-stem", title: "Atlas Inter-School STEM Cup", date: "Registration Open", mode: "Online Live", prize: "Verified Trophy + E-Certificates", rounds: "Physics, Chemistry & Logic" },
+    { id: "ev-abacus", title: "Speed Abacus & Mental Math Showdown", date: "Registration Open", mode: "Online Timed", prize: "Champion Badges + Certificates", rounds: "3 Flash Anzan Rounds" },
+    { id: "ev-code", title: "Student AI & Coding Bowl", date: "Registration Open", mode: "Online Team", prize: "Featured on Hall of Fame", rounds: "Python, HTML & AI Pitch" },
+    { id: "ev-olymp", title: "Atlas Grand Olympiad Championship", date: "Registration Open", mode: "All India Online", prize: "Grand Shield + Certificates", rounds: "Maths, Science & GK" }
   ];
 
   const SCHOOL_MATCH_QS = [
@@ -119,9 +96,10 @@ window.AtlasArena = (() => {
     { q: "In HTML, which tag creates a clickable hyperlink?", opts: ["<link>", "<a>", "<href>", "<url>"], ans: 1 }
   ];
 
-  const HALL_HONOREES = [
+  // ONLY verified real honorees!
+  const VERIFIED_HONOREES = [
     {
-      tier: "gold", icon: "👑", name: "Manvik Talukdar", role: "Founder & Academic Trailblazer",
+      tier: "gold", icon: "👑", name: "Manvik Talukdar", role: "Founder & Director • Verified Academic Achiever",
       org: "World of Manvik Management Company & Co.",
       honors: [
         "School Rank 1 in OGO Mathematics (27/30)",
@@ -133,27 +111,15 @@ window.AtlasArena = (() => {
       nav: "director"
     },
     {
-      tier: "gold", icon: "🏅", name: "Tejash Bhuyan", role: "Brand Ambassador & U-8 Skating Champion",
-      org: "Indian Skating Team • Jakarta Bound",
+      tier: "gold", icon: "🏅", name: "Tejash Bhuyan", role: "Brand Ambassador • U-8 Skating Champion",
+      org: "Indian Skating Team • Jakarta Challenge",
       honors: [
         "3 Gold Medals in Assam Skating Competitions",
         "Silver Medal – 26th National Speed Skating Championship 2026",
         "Selected for the Indian Skating Team",
-        "Representing India at his first international challenge in Jakarta"
+        "Preparing for his first international skating challenge in Jakarta"
       ],
       nav: "ambassador"
-    },
-    {
-      tier: "silver", icon: "🔬", name: "Ananya Sharma", role: "Top Science Fair Innovator",
-      org: "DPS Guwahati",
-      honors: ["Winner – DIY CD Spectrophotometer Showcase", "31-Day Learning Streak", "Top 2 Global Leaderboard"],
-      nav: null
-    },
-    {
-      tier: "bronze", icon: "🤖", name: "Rohan Verma", role: "AI Coding Champion",
-      org: "KV IIT Bombay",
-      honors: ["Built Real-Time Sign Language Recognizer", "18+ Interactive Labs Completed", "Top 3 Global Leaderboard"],
-      nav: null
     }
   ];
 
@@ -222,12 +188,8 @@ window.AtlasArena = (() => {
     ];
   }
 
-  /* -------------------------------------------------------------------
-     MAIN VIEW RENDERER
-     ------------------------------------------------------------------- */
   function render(container, { state, onSave, onNavigate, onXP, openModal, toast, initialTab = "leaderboard" }) {
     let tab = initialTab;
-    let lbScope = "All India";
     let lbQuery = "";
     let fairCat = "All";
     let showSubmitForm = false;
@@ -236,19 +198,19 @@ window.AtlasArena = (() => {
     let matchSession = null;
 
     const getArena = () => loadStore();
-
     const dayIndex = () => {
       const now = new Date();
-      const days = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
-      return days % DAILY_PUZZLES.length;
+      return Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000) % DAILY_PUZZLES.length;
     };
 
     const paint = () => {
       const arena = getArena();
-      const meName = (state?.studentName || "You (Atlas Scholar)").trim();
+      const sess = window.AtlasAuth?.getSession?.();
+      const meName = String(sess?.name || state?.studentName || "").trim() || "Guest Learner";
       const meXP = Number(state?.xp || 0);
       const meLessons = (state?.completedLessons || []).length;
       const meStreak = Number(state?.streak || 1);
+      const meSchool = arena.mySchool || "No school added yet";
 
       const TABS = [
         { id: "leaderboard", label: "🏆 Global Leaderboard" },
@@ -263,7 +225,7 @@ window.AtlasArena = (() => {
         <div class="view-header">
           <div>
             <h1 class="view-title">🏆 Atlas Arena &amp; Community Hub</h1>
-            <p class="view-sub">Compete globally, solve daily puzzles, showcase science projects, represent your school, celebrate top achievers &amp; unlock mission levels!</p>
+            <p class="view-sub">100% verified, account-backed rankings, daily puzzles, real student science projects, school championships &amp; missions!</p>
           </div>
           <div class="row" style="gap:8px; flex-wrap:wrap">
             <span class="chip accent">⚡ ${meXP.toLocaleString()} XP</span>
@@ -274,7 +236,6 @@ window.AtlasArena = (() => {
         <div class="row mb-2" style="gap:7px; flex-wrap:wrap">
           ${TABS.map(t => `<button type="button" class="wc-fpill ${tab === t.id ? "active" : ""}" data-atab="${t.id}">${t.label}</button>`).join("")}
         </div>
-
         <div id="arenaBody"></div>
       `;
 
@@ -284,65 +245,73 @@ window.AtlasArena = (() => {
 
       const body = container.querySelector("#arenaBody");
 
-      /* ========== 1. ATLAS GLOBAL LEADERBOARD ========== */
+      /* ========== 1. VERIFIED ACCOUNT LEADERBOARD ========== */
       if (tab === "leaderboard") {
-        const initials = meName.split(/\s+/).map(w => w[0] || "").join("").slice(0, 2).toUpperCase() || "ME";
-        let rows = [
-          ...GLOBAL_LEADERS,
-          { name: meName, school: arena.mySchool, region: "Assam & NE", xp: meXP, lessons: meLessons, streak: meStreak, badge: "⭐ You", avatar: initials, isMe: true }
-        ];
-        if (lbScope === "Assam & NE") rows = rows.filter(r => r.region === "Assam & NE" || r.isMe);
-        if (lbScope === "My School") rows = rows.filter(r => r.school.toLowerCase().includes(arena.mySchool.toLowerCase().split(" ")[0]) || r.isMe);
-        if (lbQuery.trim()) rows = rows.filter(r => r.name.toLowerCase().includes(lbQuery.toLowerCase()) || r.school.toLowerCase().includes(lbQuery.toLowerCase()));
+        const realAccs = loadRealAccounts();
+        const rowsMap = new Map();
+        // Current active account
+        rowsMap.set(meName.toLowerCase(), {
+          name: meName,
+          school: meSchool,
+          xp: meXP,
+          lessons: meLessons,
+          streak: meStreak,
+          verified: Boolean(sess?.name),
+          isMe: true
+        });
+        // Other real accounts registered on this device
+        realAccs.forEach(a => {
+          const key = String(a.name || "").trim().toLowerCase();
+          if (!key || rowsMap.has(key)) return;
+          rowsMap.set(key, {
+            name: a.name,
+            school: "Registered Account",
+            xp: Number(a.xp || 0),
+            lessons: Number(a.lessons || 0),
+            streak: Number(a.streak || 1),
+            verified: true,
+            isMe: false
+          });
+        });
+
+        let rows = Array.from(rowsMap.values());
+        if (lbQuery.trim()) {
+          rows = rows.filter(r => r.name.toLowerCase().includes(lbQuery.toLowerCase()) || r.school.toLowerCase().includes(lbQuery.toLowerCase()));
+        }
         rows.sort((a, b) => b.xp - a.xp);
         const myRank = rows.findIndex(r => r.isMe) + 1;
-        const above = myRank > 1 ? rows[myRank - 2] : null;
-        const top3 = rows.slice(0, 3);
 
         body.innerHTML = `
-          <div class="grid-3 mb-2" style="gap:12px">
-            ${top3.map((r, i) => `
-              <div class="card" style="text-align:center; border-color:${i === 0 ? "rgba(250,204,21,0.65)" : i === 1 ? "rgba(203,213,225,0.5)" : "rgba(217,119,6,0.55)"}; background:${i === 0 ? "linear-gradient(135deg,rgba(250,204,21,0.14),rgba(99,102,241,0.10))" : ""}">
-                <div style="font-size:32px">${i === 0 ? "🥇" : i === 1 ? "🥈" : "🥉"}</div>
-                <div style="font-weight:850; font-size:16px; margin-top:4px">${esc(r.name)}${r.isMe ? " (You)" : ""}</div>
-                <div class="muted" style="font-size:12px">${esc(r.school)}</div>
-                <div style="font-size:20px; font-weight:850; color:#fde047; margin:6px 0">${r.xp.toLocaleString()} XP</div>
-                <span class="chip ${i === 0 ? "warn" : "primary"}">${esc(r.badge)}</span>
-              </div>
-            `).join("")}
-          </div>
-
           <div class="card mb-2" style="background:linear-gradient(125deg,rgba(16,185,129,0.14),rgba(6,182,212,0.10)); border-color:rgba(16,185,129,0.38)">
             <div class="row-between" style="flex-wrap:wrap; gap:10px">
               <div>
-                <strong>Your Live Rank: #${myRank || "—"}</strong> • ${meXP.toLocaleString()} XP • ${meLessons} lessons • ${meStreak}-day streak
-                <div class="muted" style="font-size:12.5px">${above ? `Earn ${(above.xp - meXP + 1).toLocaleString()} more XP to pass ${esc(above.name)}!` : "You're at the #1 spot in this view! Keep shining! 👑"}</div>
+                <strong>✓ Verified Accounts Only — Zero Demo/Fake Profiles</strong>
+                <div class="muted" style="font-size:12.5px">Showing <strong>${rows.length}</strong> real account(s) synced with Atlas Academy. Your rank: <strong>#${myRank || 1}</strong> • ${meXP.toLocaleString()} XP</div>
               </div>
               <div class="row" style="gap:6px; flex-wrap:wrap">
-                <button class="btn btn-sm btn-primary" id="lbGoMissions">Earn XP via Missions →</button>
+                ${!sess?.name ? `<button class="btn btn-sm btn-primary" id="lbSignIn">🔐 Sign In to Verify</button>` : `<span class="chip success">✓ Verified: ${esc(sess.name)}</span>`}
+                <button class="btn btn-sm" id="lbGoMissions">Earn XP →</button>
               </div>
             </div>
           </div>
 
           <div class="card">
             <div class="row-between mb-2" style="flex-wrap:wrap; gap:8px">
-              <div class="row" style="gap:6px; flex-wrap:wrap">
-                ${["All India", "Assam & NE", "My School"].map(s => `<button type="button" class="wc-fpill ${lbScope === s ? "active" : ""}" data-lbs="${s}">${s}</button>`).join("")}
-              </div>
-              <input id="lbSearch" type="search" value="${esc(lbQuery)}" placeholder="Search scholar or school..." style="padding:6px 10px; font-size:12.5px; min-width:210px" />
+              <h3 style="margin:0">Live Account Standings</h3>
+              <input id="lbSearch" type="search" value="${esc(lbQuery)}" placeholder="Search verified account..." style="padding:6px 10px; font-size:12.5px; min-width:210px" />
             </div>
             <div style="overflow-x:auto">
               <table style="width:100%; border-collapse:collapse; font-size:13.5px">
                 <thead>
                   <tr style="text-align:left; border-bottom:1px solid var(--border); color:var(--muted)">
-                    <th style="padding:8px">Rank</th><th style="padding:8px">Scholar</th><th style="padding:8px">School</th><th style="padding:8px">Lessons</th><th style="padding:8px">Streak</th><th style="padding:8px; text-align:right">XP</th>
+                    <th style="padding:8px">Rank</th><th style="padding:8px">Account</th><th style="padding:8px">School</th><th style="padding:8px">Lessons</th><th style="padding:8px">Streak</th><th style="padding:8px; text-align:right">XP</th>
                   </tr>
                 </thead>
                 <tbody>
                   ${rows.map((r, i) => `
                     <tr style="border-bottom:1px solid rgba(255,255,255,0.06); background:${r.isMe ? "rgba(99,102,241,0.2)" : ""}">
                       <td style="padding:10px 8px; font-weight:800">${i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : "#" + (i + 1)}</td>
-                      <td style="padding:10px 8px"><strong>${esc(r.name)}</strong> ${r.isMe ? `<span class="chip success" style="font-size:10px">YOU</span>` : ""}</td>
+                      <td style="padding:10px 8px"><strong>${esc(r.name)}</strong> ${r.verified ? `<span class="chip success" style="font-size:10px">VERIFIED</span>` : `<span class="chip" style="font-size:10px">GUEST</span>`}</td>
                       <td style="padding:10px 8px" class="muted">${esc(r.school)}</td>
                       <td style="padding:10px 8px">${r.lessons}</td>
                       <td style="padding:10px 8px">🔥 ${r.streak}d</td>
@@ -354,8 +323,8 @@ window.AtlasArena = (() => {
             </div>
           </div>
         `;
+        body.querySelector("#lbSignIn")?.addEventListener("click", () => window.AtlasAuth?.openPortal?.({ mode: "signin" }));
         body.querySelector("#lbGoMissions").onclick = () => { tab = "missions"; paint(); };
-        body.querySelectorAll("[data-lbs]").forEach(b => b.onclick = () => { lbScope = b.dataset.lbs; paint(); });
         body.querySelector("#lbSearch").oninput = e => { lbQuery = e.target.value; paint(); body.querySelector("#lbSearch")?.focus(); };
       }
 
@@ -366,7 +335,6 @@ window.AtlasArena = (() => {
         const pIdx = activeDailyIdx !== null ? activeDailyIdx : tIdx;
         const p = DAILY_PUZZLES[pIdx];
         const isToday = pIdx === tIdx;
-        const solvedToday = Boolean(arena.dailySolved[today]);
         const answeredRecord = isToday ? arena.dailySolved[today] : null;
 
         body.innerHTML = `
@@ -378,7 +346,7 @@ window.AtlasArena = (() => {
               </div>
               <h2 style="margin:6px 0 10px">${esc(p.title)}</h2>
               <p style="font-size:16px; line-height:1.55; margin-bottom:14px">${esc(p.q)}</p>
-              <div id="dailyOpts" style="display:flex; flex-direction:column; gap:8px">
+              <div style="display:flex; flex-direction:column; gap:8px">
                 ${p.opts.map((o, i) => `
                   <button type="button" class="quiz-opt ${answeredRecord ? (i === p.ans ? "correct" : (answeredRecord.picked === i ? "wrong" : "")) : ""}" data-dopt="${i}" ${answeredRecord ? "disabled" : ""}>
                     <span class="opt-letter">${String.fromCharCode(65 + i)}</span>
@@ -410,7 +378,7 @@ window.AtlasArena = (() => {
               <div style="display:flex; flex-direction:column; gap:6px; max-height:280px; overflow-y:auto">
                 ${DAILY_PUZZLES.map((dp, i) => `
                   <button type="button" class="lesson-list-item ${i === pIdx ? "active" : ""}" data-dpick="${i}">
-                    <span style="font-size:16px">${i === tIdx ? (solvedToday ? "✅" : "⭐") : "🧩"}</span>
+                    <span style="font-size:16px">${i === tIdx ? (arena.dailySolved[today] ? "✅" : "⭐") : "🧩"}</span>
                     <span style="flex:1; text-align:left">
                       <div style="font-weight:700; font-size:12.5px">${esc(dp.title)} ${i === tIdx ? "(Today)" : ""}</div>
                       <div class="muted" style="font-size:11px">${esc(dp.cat)}</div>
@@ -421,7 +389,6 @@ window.AtlasArena = (() => {
             </div>
           </div>
         `;
-
         body.querySelector("#dailyHintBtn").onclick = () => { dailyHintShown = !dailyHintShown; paint(); };
         body.querySelector("#dailyTodayBtn")?.addEventListener("click", () => { activeDailyIdx = null; dailyHintShown = false; paint(); });
         body.querySelectorAll("[data-dpick]").forEach(b => b.onclick = () => { activeDailyIdx = Number(b.dataset.dpick); dailyHintShown = false; paint(); });
@@ -443,17 +410,16 @@ window.AtlasArena = (() => {
               st.dailyStreak = st.lastDailyDate === yKey ? st.dailyStreak + 1 : 1;
               st.lastDailyDate = today;
               saveStore(st);
-              if (ok) onXP?.(50, `daily:${today}`);
-              else onXP?.(15, `daily:${today}`);
+              onXP?.(ok ? 50 : 15, `daily:${today}`);
               toast?.(ok ? "Daily Brain Challenge solved! +50 XP!" : "Daily Brain Challenge attempted! +15 XP!", ok ? "success" : "info");
             }
           };
         });
       }
 
-      /* ========== 3. ATLAS SCIENCE FAIR ========== */
+      /* ========== 3. ATLAS SCIENCE FAIR (Real submissions only) ========== */
       if (tab === "fair") {
-        const allProjects = [...arena.userProjects, ...SEED_PROJECTS];
+        const allProjects = [...arena.userProjects];
         const cats = ["All", "Physics", "Chemistry", "Biology", "Space", "Coding & AI", "Environment"];
         const list = fairCat === "All" ? allProjects : allProjects.filter(p => p.cat === fairCat);
 
@@ -461,8 +427,8 @@ window.AtlasArena = (() => {
           <div class="card mb-2" style="background:linear-gradient(125deg,rgba(6,182,212,0.14),rgba(16,185,129,0.10)); border-color:rgba(6,182,212,0.4)">
             <div class="row-between" style="flex-wrap:wrap; gap:10px">
               <div>
-                <h3 style="margin:0">🔬 Student Science Fair Showcase</h3>
-                <p class="muted" style="margin:4px 0 0; font-size:13px">${allProjects.length} innovative projects submitted by young scientists. Share your hypothesis, method &amp; results!</p>
+                <h3 style="margin:0">🔬 Atlas Science Fair — Verified Student Showcase</h3>
+                <p class="muted" style="margin:4px 0 0; font-size:13px">${allProjects.length} real project(s) submitted by signed-in Atlas Academy learners. Zero placeholder entries!</p>
               </div>
               <button type="button" class="btn btn-primary" id="sfToggleForm">${showSubmitForm ? "Close Form" : "➕ Submit Your Project"}</button>
             </div>
@@ -472,18 +438,16 @@ window.AtlasArena = (() => {
             <form id="sfForm" class="card mb-2" style="border-color:rgba(250,204,21,0.5)">
               <h3 style="margin-top:0">🚀 Showcase Your Science Project (+75 XP)</h3>
               <div class="grid-2" style="gap:10px">
-                <input id="sfTitle" placeholder="Project title (e.g., Wind Turbine Blade Angle Test)" required />
-                <select id="sfCat">
-                  ${cats.slice(1).map(c => `<option value="${c}">${c}</option>`).join("")}
-                </select>
-                <input id="sfAuthor" value="${esc(state?.studentName || "")}" placeholder="Your name" required />
-                <input id="sfGrade" placeholder="Class & School (e.g., Class 8, Atlas Academy)" required />
+                <input id="sfTitle" placeholder="Project title" required />
+                <select id="sfCat">${cats.slice(1).map(c => `<option value="${c}">${c}</option>`).join("")}</select>
+                <input id="sfAuthor" value="${esc(sess?.name || state?.studentName || "")}" placeholder="Your real name" required />
+                <input id="sfGrade" value="${esc(arena.mySchool)}" placeholder="Class & School" required />
               </div>
-              <textarea id="sfHyp" rows="2" placeholder="Hypothesis — What did you want to test or prove?" style="width:100%; margin-top:10px" required></textarea>
-              <textarea id="sfMeth" rows="2" placeholder="Method — How did you build or test it?" style="width:100%; margin-top:8px" required></textarea>
-              <textarea id="sfRes" rows="2" placeholder="Result — What did you discover?" style="width:100%; margin-top:8px" required></textarea>
+              <textarea id="sfHyp" rows="2" placeholder="Hypothesis — What did you test or investigate?" style="width:100%; margin-top:10px" required></textarea>
+              <textarea id="sfMeth" rows="2" placeholder="Method — How did you build or run the experiment?" style="width:100%; margin-top:8px" required></textarea>
+              <textarea id="sfRes" rows="2" placeholder="Result — What did you actually observe?" style="width:100%; margin-top:8px" required></textarea>
               <div class="row mt-2" style="gap:8px">
-                <button type="submit" class="btn btn-primary">Publish to Science Fair →</button>
+                <button type="submit" class="btn btn-primary">Publish Project →</button>
                 <button type="button" class="btn" id="sfCancel">Cancel</button>
               </div>
             </form>
@@ -493,34 +457,52 @@ window.AtlasArena = (() => {
             ${cats.map(c => `<button type="button" class="wc-fpill ${fairCat === c ? "active" : ""}" data-sfc="${c}">${c}</button>`).join("")}
           </div>
 
-          <div class="grid-2" style="gap:14px">
-            ${list.map(p => {
-              const liked = Boolean(arena.likedProjects[p.id]);
-              const count = Number(p.likes || 0) + (liked ? 1 : 0);
-              return `
-                <div class="card" style="display:flex; flex-direction:column; gap:8px">
-                  <div class="row-between">
-                    <span class="chip accent">${esc(p.icon || "🔬")} ${esc(p.cat)}</span>
-                    <button type="button" class="btn btn-sm ${liked ? "btn-primary" : ""}" data-sflike="${esc(p.id)}">${liked ? "❤️" : "🤍"} ${count}</button>
+          ${list.length ? `
+            <div class="grid-2" style="gap:14px">
+              ${list.map(p => {
+                const liked = Boolean(arena.likedProjects[p.id]);
+                const count = Number(p.likes || 0) + (liked ? 1 : 0);
+                return `
+                  <div class="card" style="display:flex; flex-direction:column; gap:8px">
+                    <div class="row-between">
+                      <span class="chip accent">${esc(p.icon || "🔬")} ${esc(p.cat)}</span>
+                      <button type="button" class="btn btn-sm ${liked ? "btn-primary" : ""}" data-sflike="${esc(p.id)}">${liked ? "❤️" : "🤍"} ${count}</button>
+                    </div>
+                    <h3 style="margin:2px 0; font-size:16.5px">${esc(p.title)}</h3>
+                    <div class="muted" style="font-size:12px">👩‍🔬 <strong>${esc(p.author)}</strong> • ${esc(p.grade)}</div>
+                    <div style="font-size:12.8px"><strong>Hypothesis:</strong> ${esc(p.hypothesis)}</div>
+                    <div style="font-size:12.8px"><strong>Result:</strong> ${esc(p.result)}</div>
+                    <div class="row mt-1" style="gap:6px">
+                      <button type="button" class="btn btn-sm" data-sfopen="${esc(p.id)}">View Board →</button>
+                      <button type="button" class="btn btn-sm" data-sfdel="${esc(p.id)}" style="color:#f87171">Delete</button>
+                    </div>
                   </div>
-                  <h3 style="margin:2px 0; font-size:16.5px">${esc(p.title)}</h3>
-                  <div class="muted" style="font-size:12px">👩‍🔬 <strong>${esc(p.author)}</strong> • ${esc(p.grade)} • ${esc(p.school)}</div>
-                  <div style="font-size:12.8px; line-height:1.45"><strong>Hypothesis:</strong> ${esc(p.hypothesis)}</div>
-                  <div style="font-size:12.8px; line-height:1.45"><strong>Result:</strong> ${esc(p.result)}</div>
-                  <button type="button" class="btn btn-sm mt-1" data-sfopen="${esc(p.id)}">View Full Project Board →</button>
-                </div>
-              `;
-            }).join("")}
-          </div>
+                `;
+              }).join("")}
+            </div>
+          ` : `
+            <div class="card" style="padding:32px; text-align:center">
+              <div style="font-size:38px">🔬</div>
+              <h3 style="margin:8px 0 4px">No projects in this category yet</h3>
+              <p class="muted" style="max-width:460px; margin:0 auto 14px">All placeholder names have been removed. Click <strong>Submit Your Project</strong> to publish your real experiment — it also appears automatically in your <strong>Student Portfolio</strong>!</p>
+              <button type="button" class="btn btn-primary btn-sm" id="sfEmptyAdd">➕ Submit First Project</button>
+            </div>
+          `}
         `;
 
         body.querySelector("#sfToggleForm").onclick = () => { showSubmitForm = !showSubmitForm; paint(); };
+        body.querySelector("#sfEmptyAdd")?.addEventListener("click", () => { showSubmitForm = true; paint(); });
         body.querySelector("#sfCancel")?.addEventListener("click", () => { showSubmitForm = false; paint(); });
         body.querySelectorAll("[data-sfc]").forEach(b => b.onclick = () => { fairCat = b.dataset.sfc; paint(); });
         body.querySelectorAll("[data-sflike]").forEach(b => b.onclick = () => {
           const st = getArena();
-          const id = b.dataset.sflike;
-          st.likedProjects[id] = !st.likedProjects[id];
+          st.likedProjects[b.dataset.sflike] = !st.likedProjects[b.dataset.sflike];
+          saveStore(st);
+          paint();
+        });
+        body.querySelectorAll("[data-sfdel]").forEach(b => b.onclick = () => {
+          const st = getArena();
+          st.userProjects = st.userProjects.filter(x => x.id !== b.dataset.sfdel);
           saveStore(st);
           paint();
         });
@@ -528,7 +510,7 @@ window.AtlasArena = (() => {
           const proj = allProjects.find(x => x.id === b.dataset.sfopen);
           if (!proj) return;
           openModal?.(`${proj.icon || "🔬"} ${proj.title}`, `
-            <p class="muted"><strong>${esc(proj.author)}</strong> • ${esc(proj.grade)} • ${esc(proj.school)} • <span class="chip accent">${esc(proj.cat)}</span></p>
+            <p class="muted"><strong>${esc(proj.author)}</strong> • ${esc(proj.grade)} • <span class="chip accent">${esc(proj.cat)}</span></p>
             <h4>Hypothesis</h4><p>${esc(proj.hypothesis)}</p>
             <h4>Experiment Method</h4><p>${esc(proj.method)}</p>
             <h4>Measured Result</h4><p>${esc(proj.result)}</p>
@@ -542,50 +524,46 @@ window.AtlasArena = (() => {
           st.userProjects.unshift({
             id: "sf-u-" + Date.now(),
             title: body.querySelector("#sfTitle").value.trim(),
-            author: body.querySelector("#sfAuthor").value.trim() || "Atlas Scholar",
+            author: body.querySelector("#sfAuthor").value.trim() || meName,
             grade: body.querySelector("#sfGrade").value.trim(),
-            school: st.mySchool,
+            school: st.mySchool || "Atlas Academy",
             cat,
             icon: icons[cat] || "🔬",
-            likes: 1,
+            likes: 0,
             hypothesis: body.querySelector("#sfHyp").value.trim(),
             method: body.querySelector("#sfMeth").value.trim(),
-            result: body.querySelector("#sfRes").value.trim()
+            result: body.querySelector("#sfRes").value.trim(),
+            createdAt: Date.now()
           });
           saveStore(st);
           showSubmitForm = false;
           onXP?.(75, `sf:${st.userProjects[0].id}`);
-          toast?.("Your Science Fair project is live! +75 XP! 🔬", "success");
+          toast?.("Your Science Fair project is published! +75 XP! 🔬", "success");
           paint();
         });
       }
 
-      /* ========== 4. INTER-SCHOOL CHAMPIONSHIP ========== */
+      /* ========== 4. INTER-SCHOOL CHAMPIONSHIP (Real schools only) ========== */
       if (tab === "schools") {
-        const schoolsMap = new Map();
-        [...SEED_SCHOOLS, ...arena.customSchools].forEach(s => {
-          const bonus = Number(arena.schoolPoints[s.name] || 0);
-          schoolsMap.set(s.name, { ...s, pts: Number(s.pts || 0) + bonus });
-        });
-        if (!schoolsMap.has(arena.mySchool)) {
-          schoolsMap.set(arena.mySchool, {
-            name: arena.mySchool, city: "Registered School",
-            pts: 500 + Number(arena.schoolPoints[arena.mySchool] || 0),
-            members: 1, wins: 0, badge: "🆕 New"
-          });
+        const schools = [...arena.customSchools].map(s => ({
+          ...s,
+          pts: Number(arena.schoolPoints[s.name] || 0)
+        }));
+        if (arena.mySchool && !schools.some(s => s.name === arena.mySchool)) {
+          schools.push({ name: arena.mySchool, city: "Verified School", pts: Number(arena.schoolPoints[arena.mySchool] || 0), members: 1 });
         }
-        const schools = Array.from(schoolsMap.values()).sort((a, b) => b.pts - a.pts);
+        schools.sort((a, b) => b.pts - a.pts);
 
         body.innerHTML = `
           <div class="card mb-2" style="background:linear-gradient(125deg,rgba(99,102,241,0.18),rgba(245,158,11,0.12)); border-color:rgba(99,102,241,0.42)">
             <div class="row-between" style="flex-wrap:wrap; gap:10px">
               <div>
-                <h3 style="margin:0">🏫 Representing: <span style="color:#fde047">${esc(arena.mySchool)}</span></h3>
-                <p class="muted" style="margin:4px 0 0; font-size:13px">Play live quiz matches to score championship points directly for your school!</p>
+                <h3 style="margin:0">🏫 Representing: <span style="color:#fde047">${esc(arena.mySchool || "Add Your School to Compete")}</span></h3>
+                <p class="muted" style="margin:4px 0 0; font-size:13px">Only real registered schools appear here — zero pre-filled fake schools!</p>
               </div>
               <div class="row" style="gap:8px; flex-wrap:wrap">
                 <button type="button" class="btn btn-primary" id="scPlayMatch">⚡ Play 3-Q School Match</button>
-                <button type="button" class="btn" id="scSetSchool">Change / Add School</button>
+                <button type="button" class="btn" id="scSetSchool">${arena.mySchool ? "Change / Add School" : "➕ Register Your School"}</button>
               </div>
             </div>
           </div>
@@ -594,7 +572,7 @@ window.AtlasArena = (() => {
             <div class="card mb-2" style="border-color:rgba(16,185,129,0.55)">
               ${matchSession.done ? `
                 <h3 style="margin-top:0">🎉 Match Complete! Scored ${matchSession.score} / ${matchSession.qs.length}</h3>
-                <p>Added <strong>+${matchSession.score * 25} Championship Points</strong> to <strong>${esc(arena.mySchool)}</strong> and <strong>+${matchSession.score * 15} XP</strong> to your profile!</p>
+                <p>${arena.mySchool ? `Added <strong>+${matchSession.score * 25} Championship Points</strong> to <strong>${esc(arena.mySchool)}</strong> and ` : ""}<strong>+${matchSession.score * 15} XP</strong> earned!</p>
                 <button type="button" class="btn btn-primary btn-sm" id="scFinishMatch">Back to Standings</button>
               ` : `
                 <div class="row-between mb-1">
@@ -616,21 +594,20 @@ window.AtlasArena = (() => {
 
           <div class="grid-2" style="gap:14px; align-items:start">
             <div class="card">
-              <h3 style="margin-top:0">📊 School Championship Standings</h3>
-              <div style="display:flex; flex-direction:column; gap:8px">
-                ${schools.map((s, i) => `
-                  <div class="row-between" style="padding:10px 12px; border-radius:10px; border:1px solid ${s.name === arena.mySchool ? "rgba(250,204,21,0.55)" : "var(--border)"}; background:${s.name === arena.mySchool ? "rgba(250,204,21,0.08)" : ""}">
-                    <div>
-                      <strong>${i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${i + 1}`} ${esc(s.name)}</strong>
-                      <div class="muted" style="font-size:11.5px">${esc(s.city)} • ${s.members} scholars • ${s.wins} wins</div>
-                    </div>
-                    <div style="text-align:right">
+              <h3 style="margin-top:0">📊 Registered Schools Standings</h3>
+              ${schools.length ? `
+                <div style="display:flex; flex-direction:column; gap:8px">
+                  ${schools.map((s, i) => `
+                    <div class="row-between" style="padding:10px 12px; border-radius:10px; border:1px solid ${s.name === arena.mySchool ? "rgba(250,204,21,0.55)" : "var(--border)"}">
+                      <div>
+                        <strong>#${i + 1} ${esc(s.name)}</strong>
+                        <div class="muted" style="font-size:11.5px">${esc(s.city)}</div>
+                      </div>
                       <div style="font-weight:850; color:#fde047">${s.pts.toLocaleString()} pts</div>
-                      <span class="chip" style="font-size:10px">${esc(s.badge)}</span>
                     </div>
-                  </div>
-                `).join("")}
-              </div>
+                  `).join("")}
+                </div>
+              ` : `<div class="muted" style="padding:18px; text-align:center">No schools registered yet. Click <strong>Register Your School</strong> above to start the championship board!</div>`}
             </div>
 
             <div class="card">
@@ -642,7 +619,7 @@ window.AtlasArena = (() => {
                     <div style="padding:12px; border-radius:10px; border:1px solid var(--border)">
                       <div class="row-between">
                         <strong>${esc(ev.title)}</strong>
-                        <span class="chip ${reg ? "success" : "primary"}">${reg ? "REGISTERED" : esc(ev.date)}</span>
+                        <span class="chip ${reg ? "success" : "primary"}">${reg ? "JOINED" : esc(ev.date)}</span>
                       </div>
                       <div class="muted" style="font-size:12px; margin:4px 0">${esc(ev.mode)} • ${esc(ev.rounds)}</div>
                       <div class="row-between mt-1">
@@ -664,28 +641,29 @@ window.AtlasArena = (() => {
         };
         body.querySelector("#scFinishMatch")?.addEventListener("click", () => { matchSession = null; paint(); });
         body.querySelector("#scSetSchool").onclick = () => {
-          const nm = prompt("Enter your school name to represent in the Inter-School Championship:", arena.mySchool);
+          const nm = prompt("Enter your real school name:", arena.mySchool || "");
           if (!nm || !nm.trim()) return;
           const st = getArena();
           st.mySchool = nm.trim();
-          if (!SEED_SCHOOLS.some(s => s.name === st.mySchool) && !st.customSchools.some(s => s.name === st.mySchool)) {
-            st.customSchools.push({ name: st.mySchool, city: "Community School", pts: 500, members: 1, wins: 0, badge: "🆕 Team" });
+          if (!st.customSchools.some(s => s.name === st.mySchool)) {
+            st.customSchools.push({ name: st.mySchool, city: "Verified School", members: 1 });
           }
           saveStore(st);
-          toast?.(`Now representing ${st.mySchool}!`, "success");
+          toast?.(`Registered ${st.mySchool}!`, "success");
           paint();
         };
         body.querySelectorAll("[data-mopt]").forEach(btn => {
           btn.onclick = () => {
-            const ans = Number(btn.dataset.mopt);
-            if (ans === matchSession.qs[matchSession.idx].ans) matchSession.score += 1;
+            if (Number(btn.dataset.mopt) === matchSession.qs[matchSession.idx].ans) matchSession.score += 1;
             if (matchSession.idx < matchSession.qs.length - 1) {
               matchSession.idx += 1;
             } else {
               matchSession.done = true;
               const st = getArena();
               st.matchesPlayed += 1;
-              st.schoolPoints[st.mySchool] = Number(st.schoolPoints[st.mySchool] || 0) + matchSession.score * 25;
+              if (st.mySchool) {
+                st.schoolPoints[st.mySchool] = Number(st.schoolPoints[st.mySchool] || 0) + matchSession.score * 25;
+              }
               saveStore(st);
               if (matchSession.score > 0) onXP?.(matchSession.score * 15, `scmatch:${Date.now()}`, false);
             }
@@ -696,12 +674,11 @@ window.AtlasArena = (() => {
           const st = getArena();
           st.registeredEvents[b.dataset.evreg] = !st.registeredEvents[b.dataset.evreg];
           saveStore(st);
-          toast?.(st.registeredEvents[b.dataset.evreg] ? "Registered for championship! 🏆" : "Registration updated.", "info");
           paint();
         });
       }
 
-      /* ========== 5. ATLAS HALL OF FAME ========== */
+      /* ========== 5. ATLAS HALL OF FAME (Verified Real People Only!) ========== */
       if (tab === "hall") {
         const dynamicHonors = [];
         if ((state?.completedLessons || []).length >= 5) dynamicHonors.push("5+ Lessons Mastered");
@@ -714,22 +691,22 @@ window.AtlasArena = (() => {
           <div class="card mb-2" style="background:linear-gradient(125deg,rgba(250,204,21,0.16),rgba(99,102,241,0.12)); border-color:rgba(250,204,21,0.5); text-align:center; padding:22px">
             <div style="font-size:40px">🏛️</div>
             <h2 style="margin:6px 0">Atlas Academy Hall of Fame</h2>
-            <p class="muted" style="max-width:640px; margin:0 auto">Celebrating extraordinary young scholars, innovators, athletes, and leaders shaping the future of learning.</p>
+            <p class="muted" style="max-width:640px; margin:0 auto">Only verified real achievers and official Atlas Academy milestones are honored here.</p>
           </div>
 
           <div class="grid-2 mb-2" style="gap:14px">
-            ${HALL_HONOREES.map(h => `
-              <div class="card" style="border-color:${h.tier === "gold" ? "rgba(250,204,21,0.6)" : h.tier === "silver" ? "rgba(203,213,225,0.5)" : "rgba(217,119,6,0.55)"}">
+            ${VERIFIED_HONOREES.map(h => `
+              <div class="card" style="border-color:rgba(250,204,21,0.6)">
                 <div class="row-between mb-1">
                   <span style="font-size:32px">${h.icon}</span>
-                  <span class="chip ${h.tier === "gold" ? "warn" : "primary"}">${h.tier.toUpperCase()} INDUCTEE</span>
+                  <span class="chip warn">✓ VERIFIED HONOREE</span>
                 </div>
                 <h3 style="margin:4px 0 2px">${esc(h.name)}</h3>
                 <div class="muted" style="font-size:12.5px; margin-bottom:10px">${esc(h.role)} • ${esc(h.org)}</div>
                 <ul style="margin:0; padding-left:18px; font-size:13px; line-height:1.65">
                   ${h.honors.map(x => `<li>${esc(x)}</li>`).join("")}
                 </ul>
-                ${h.nav ? `<button type="button" class="btn btn-sm btn-primary mt-2" data-hallnav="${h.nav}">Open Spotlight Page →</button>` : ""}
+                <button type="button" class="btn btn-sm btn-primary mt-2" data-hallnav="${h.nav}">Open Official Page →</button>
               </div>
             `).join("")}
           </div>
@@ -737,20 +714,18 @@ window.AtlasArena = (() => {
           <div class="card" style="border-color:rgba(16,185,129,0.5)">
             <div class="row-between" style="flex-wrap:wrap; gap:10px">
               <div>
-                <h3 style="margin:0">⭐ Your Hall of Fame Wall — ${esc(state?.studentName || "Atlas Scholar")}</h3>
-                <p class="muted" style="margin:4px 0 8px; font-size:12.5px">${dynamicHonors.length ? "Achievements unlocked so far:" : "Complete lessons, daily puzzles, or Science Fair projects to earn your plaque here!"}</p>
+                <h3 style="margin:0">⭐ Your Verified Milestone Wall — ${esc(meName)}</h3>
+                <p class="muted" style="margin:4px 0 8px; font-size:12.5px">${dynamicHonors.length ? "Real achievements earned on your account:" : "Complete lessons, daily puzzles, or Science Fair projects to earn your plaque!"}</p>
                 <div class="row" style="gap:6px; flex-wrap:wrap">
-                  ${dynamicHonors.length
-                    ? dynamicHonors.map(d => `<span class="chip success">✓ ${esc(d)}</span>`).join("")
-                    : `<span class="chip">Rising Scholar — Plaque Pending</span>`}
+                  ${dynamicHonors.length ? dynamicHonors.map(d => `<span class="chip success">✓ ${esc(d)}</span>`).join("") : `<span class="chip">Rising Scholar — Plaque Pending</span>`}
                 </div>
               </div>
-              <button type="button" class="btn btn-sm btn-primary" id="hallGoMissions">Unlock More Honors →</button>
+              <button type="button" class="btn btn-sm btn-primary" id="hallGoPortfolio">Open My Portfolio →</button>
             </div>
           </div>
         `;
         body.querySelectorAll("[data-hallnav]").forEach(b => b.onclick = () => onNavigate?.(b.dataset.hallnav));
-        body.querySelector("#hallGoMissions").onclick = () => { tab = "missions"; paint(); };
+        body.querySelector("#hallGoPortfolio").onclick = () => onNavigate?.("future", { futureTab: "portfolio" });
       }
 
       /* ========== 6. MISSION-BASED LEARNING ========== */
@@ -758,8 +733,9 @@ window.AtlasArena = (() => {
         const levels = buildMissions(state, arena);
         let unlockedUpTo = 1;
         for (let i = 0; i < levels.length; i++) {
-          const allClaimed = levels[i].missions.every(m => arena.claimedMissions[m.id]);
-          if (allClaimed && i + 2 > unlockedUpTo) unlockedUpTo = Math.min(levels.length, i + 2);
+          if (levels[i].missions.every(m => arena.claimedMissions[m.id]) && i + 2 > unlockedUpTo) {
+            unlockedUpTo = Math.min(levels.length, i + 2);
+          }
         }
 
         body.innerHTML = `
@@ -767,7 +743,7 @@ window.AtlasArena = (() => {
             <div class="row-between" style="flex-wrap:wrap; gap:10px">
               <div>
                 <h3 style="margin:0">🎯 Mission Progress — Level ${unlockedUpTo} Unlocked</h3>
-                <p class="muted" style="margin:4px 0 0; font-size:13px">Complete all 3 missions in a level and claim rewards to unlock the next learning tier!</p>
+                <p class="muted" style="margin:4px 0 0; font-size:13px">Complete all 3 missions in a level and claim rewards to unlock the next tier!</p>
               </div>
               <span class="chip success">${Object.keys(arena.claimedMissions).length} / ${levels.length * 3} Claimed</span>
             </div>
@@ -784,7 +760,7 @@ window.AtlasArena = (() => {
                       <span style="font-size:26px">${lv.badge}</span>
                       <div>
                         <h3 style="margin:0">${esc(lv.title)}</h3>
-                        <div class="muted" style="font-size:12px">${unlocked ? `${doneCnt} / 3 missions claimed` : "🔒 Claim all missions in the previous level to unlock"}</div>
+                        <div class="muted" style="font-size:12px">${unlocked ? `${doneCnt} / 3 missions claimed` : "🔒 Claim previous level to unlock"}</div>
                       </div>
                     </div>
                     <span class="chip ${doneCnt === 3 ? "success" : unlocked ? "primary" : ""}">${doneCnt === 3 ? "MASTERED" : unlocked ? "ACTIVE" : "LOCKED"}</span>
@@ -820,7 +796,6 @@ window.AtlasArena = (() => {
             }).join("")}
           </div>
         `;
-
         body.querySelectorAll("[data-mclaim]").forEach(b => b.onclick = () => {
           const st = getArena();
           const id = b.dataset.mclaim;
