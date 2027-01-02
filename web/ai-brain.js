@@ -43,9 +43,11 @@ Atlas Academy Facts:
 - Philosophy: "Education should be a right, not a luxury."
 - Director & Founder: Manvik Talukdar (School Rank 1 in OGO Mathematics 27/30, State Winner – Guru Abacus 2024, 3rd Place Inter-School Quiz, 1st Place Whizzkids Online Speech Competition 2023, Founder of World of Manvik & The ManvikVerse, World of Manvik Management Company & Co.).
 - ${subs.length} Subjects: ${subNames}.
-- ${lessonCount} interactive lessons, ${lessonCount + 6} narrated 3D Kaaji videos, ${lessonCount} downloadable .pptx slide decks, ${(window.ATLAS_QUIZZES || []).length} quizzes, ${(window.ATLAS_FLASHCARDS || []).length} SM-2 flashcards, 118 periodic elements, 36 World Atlas countries, 6 3D World Monuments.
-- ${(window.AtlasLabs?.LAB_CATALOG || []).length} Interactive Labs: ${labNames}.
-- Courses: 9 Free guided courses (with PNG/print certificates signed by Kaaji / HEAD AI TEACHER and Manvik Talukdar / HEAD OF SIT INSTITUTE / WORLD OF MANVIK PUBLISHING COMPANY & CO.), Winter Special Course (₹1 only, 9 modules, 2 free preview), 4 × ₹49 courses (8 modules each, 2 free preview).
+- ${lessonCount} interactive lessons, ${lessonCount + 6} core + 127 NCERT chapter animated 3D Kaaji videos (291 total!), ${lessonCount} downloadable .pptx slide decks, ${(window.ATLAS_QUIZZES || []).length} quizzes, ${(window.ATLAS_FLASHCARDS || []).length} SM-2 flashcards, 118 periodic elements, 36 World Atlas countries, 12 3D World Monuments.
+- ${(window.AtlasLabs?.LAB_CATALOG || []).length} Interactive Labs (including NCERT pH/Indicators, Magnets/Solenoid, States of Matter/Latent Heat & Maths Explorer): ${labNames}.
+- NEW Atlas AI Learning Hub (5 pillars): 1) Atlas AI Mentor (Socratic tutor), 2) Smart Weakness Detector, 3) Ask Atlas with a Photo, 4) Voice Learning Assistant (EN/HI), 5) Adaptive 4-Week Learning Path.
+- Courses: 12 Free guided courses, 10 NCERT Class 6–10 courses (exact ncert.nic.in syllabus, 127 chapters), Winter Special Course (₹1), 8 × ₹49 Starter Packs, 6 Open Pro Masterclasses (incl. LIVE Sunday Zoom Cohort ₹499), ₹699 Olympiad Pack (OPEN NOW).
+- Standalone Paid Pro Apps (strict direct purchase ONLY — NOT in subscriptions): JEE Models (₹2,399, 24 models + Bohr/Gibbs/Conics sims) & NEET Models (₹2,399, 24 models + Punnett/ECG/BMI-RQ sims).
 - Subscriptions (Available Now): Explorer ₹0, Atlas Plus ₹99/mo, Atlas Pro ₹199/mo, Family/School ₹499/mo.
 - Live Sunday Masterclass: Full-Stack Web & AI Engineering Masterclass (₹499), repeats every Sunday 10:30 AM – 13:30 PM, 1st starting 3/1/2027 (auto-advances weekly), Zoom link & passcode delivered every Saturday via Gmail, mid-class join supported.
 - Coming Soon: Teachers' Course Run (waitlist open), ₹699 Olympiad Pack, Applied Calculus & ML (₹399), Physics & Robotics (₹599).

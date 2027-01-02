@@ -297,6 +297,7 @@
 
   const VIEW_TITLES = {
     dashboard: "Home Hub",
+    aihub: "Atlas AI Learning Hub (5 AI Pillars)",
     library: "Subjects & Lessons",
     courses: "Courses & Pro Masterclasses",
     ncert: "NCERT Class 6–10 Hub (ncert.nic.in)",
@@ -323,6 +324,7 @@
     if (window.AtlasUltimate) window.AtlasUltimate.stopTimers();
     if (window.AtlasUltimate2) window.AtlasUltimate2.stopAll();
     if (window.AtlasDirector) window.AtlasDirector.stop();
+    if (window.AtlasAIHub) window.AtlasAIHub.stopVoice();
     currentView = view;
     if (opts.subjectId !== undefined) currentSubjectId = opts.subjectId;
     if (opts.lessonId !== undefined) currentLessonId = opts.lessonId;
@@ -339,6 +341,15 @@
 
     switch (view) {
       case "dashboard": renderDashboard(content); break;
+      case "aihub":
+        window.AtlasAIHub?.render(content, {
+          state,
+          onSave: scheduleSave,
+          onNavigate: navigate,
+          onXP: (amt, key, silent) => awardXP(amt, key, silent),
+          toast
+        });
+        break;
       case "library": renderLibrary(content); break;
       case "courses":
         window.AtlasStudio.renderCourses(content, {
