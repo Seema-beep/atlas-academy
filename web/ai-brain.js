@@ -71,23 +71,17 @@ ${student}`;
     return parts.join("").trim();
   }
 
-  // Owner's secure server-side Gemini proxy URL (holds GEMINI_API_KEY secretly on the server!).
-  // Leave empty to auto-use "/.netlify/functions/gemini-chat" on Netlify,
-  // or set window.ATLAS_GEMINI_PROXY_URL to your deployed Cloudflare Worker / Netlify / Vercel proxy URL
-  // so GitHub Pages visitors are ALL powered by YOUR Gemini API key safely with zero key exposure!
-  const GEMINI_PROXY_URL = () => (window.ATLAS_GEMINI_PROXY_URL || "").trim();
+  // Owner's live Cloudflare Worker Gemini proxy (holds GEMINI_API_KEY encrypted server-side!).
+  // Powers ALL visitors on GitHub Pages, Firebase Hosting, Netlify & localhost with zero key exposure!
+  const DEFAULT_PROXY_URL = "https://atlas-gemini-proxy.atlas-academy-manvik.workers.dev";
+  const GEMINI_PROXY_URL = () => (window.ATLAS_GEMINI_PROXY_URL || DEFAULT_PROXY_URL).trim();
 
   async function askGemini(message) {
     const historySnippet = chatHistory.slice(-6).map(h => `${h.role === "user" ? "Student" : "Kaaji"}: ${h.text.slice(0, 350)}`).join("\n");
     const fullInput = historySnippet ? `${historySnippet}\nStudent: ${message}` : message;
 
     // 1. Try owner's secure server-side Gemini proxy (powers ALL students with owner's GEMINI_API_KEY!)
-    const customProxy = GEMINI_PROXY_URL();
-    const targetProxy = customProxy || (
-      !/github\.io$/i.test(location.hostname) && !/^(localhost|127\.0\.0\.1)$/i.test(location.hostname)
-        ? "/.netlify/functions/gemini-chat"
-        : ""
-    );
+    const targetProxy = GEMINI_PROXY_URL();
     if (targetProxy && proxyAvailable !== false) {
       try {
         const res = await fetch(targetProxy, {
