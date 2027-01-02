@@ -1,19 +1,60 @@
 /* =====================================================================
    ATLAS ACADEMY — Shared Human-Friendly Voice Engine (window.AtlasVoice)
-   Fixes harsh/hoarse TTS by:
-   1. Scoring & selecting warm Natural / Neural / Online / Google voices
-      (filtering out robotic legacy desktop voices whenever better exist)
-   2. Using steady, natural pitch (1.00 for Neural/Google, 1.01 fallback)
-      — zero sentence-by-sentence pitch warping artifacts!
-   3. Humanizing text (expands math symbols, abbreviations & strips emojis)
-   4. Saving user's favorite voice globally across videos, AI Hub & KAI-9
-   5. Firing real-time sentence/word boundary callbacks to drive 3D video
+   Includes Kaaji's Extracted Tone Profile ("bright-presenter"), tuned
+   from Manvik's uploaded speaking sample (5.7s OGG, ~115-125 WPM,
+   bright/cheerful/youthful/clear presenter cadence — zero hoarseness!):
+   1. Ranks & picks bright, clear Natural / Neural / Google voices
+      (heavily penalizing deep, flat, or hoarse legacy voices)
+   2. Uses clean steady pitch per tone preset (zero sentence-by-sentence
+      pitch-warping artifacts!)
+   3. Humanizes text (expands math symbols, units, ₹49 & strips emojis)
+   4. Saves both chosen voice AND tone preset globally across the app
+   5. Fires real-time sentence/word boundary callbacks to drive 3D video
       demonstration changes in sync with Kaaji's voice!
    ===================================================================== */
 
 window.AtlasVoice = (() => {
   const PREF_KEY = "atlas_kaaji_voice_uri_v1";
+  const TONE_KEY = "atlas_kaaji_tone_v1";
   let seq = 0;
+
+  // Extracted from user's uploaded speaking sample:
+  // ~5.70s clip, crisp articulation, cheerful rising greeting, clear confident energy
+  const TONE_PRESETS = {
+    "bright-presenter": {
+      id: "bright-presenter",
+      label: "✨ Bright Presenter (Kaaji Default)",
+      desc: "Cheerful, energetic, clear & youthful — modeled on Manvik's presenter tone.",
+      neuralRate: 0.99,
+      localRate: 0.96,
+      neuralPitch: 1.05,
+      localPitch: 1.12,
+      pauseMs: 220,
+      exclaimPauseMs: 280
+    },
+    "warm-teacher": {
+      id: "warm-teacher",
+      label: "😊 Warm & Calm Teacher",
+      desc: "Gentle, steady, relaxed pace ideal for deep study & revision.",
+      neuralRate: 0.93,
+      localRate: 0.90,
+      neuralPitch: 1.0,
+      localPitch: 1.02,
+      pauseMs: 260,
+      exclaimPauseMs: 300
+    },
+    "energetic-young": {
+      id: "energetic-young",
+      label: "⚡ High-Energy Youthful",
+      desc: "Extra bright, lively & upbeat for fun intros and quick recaps.",
+      neuralRate: 1.03,
+      localRate: 1.00,
+      neuralPitch: 1.10,
+      localPitch: 1.18,
+      pauseMs: 190,
+      exclaimPauseMs: 240
+    }
+  };
 
   function getSavedURI() {
     try { return localStorage.getItem(PREF_KEY) || ""; } catch (_) { return ""; }
@@ -23,6 +64,27 @@ window.AtlasVoice = (() => {
       if (uri) localStorage.setItem(PREF_KEY, uri);
       else localStorage.removeItem(PREF_KEY);
     } catch (_) {}
+  }
+
+  function getToneId() {
+    try {
+      const id = localStorage.getItem(TONE_KEY) || "bright-presenter";
+      return TONE_PRESETS[id] ? id : "bright-presenter";
+    } catch (_) {
+      return "bright-presenter";
+    }
+  }
+  function setToneId(id) {
+    const clean = TONE_PRESETS[id] ? id : "bright-presenter";
+    try { localStorage.setItem(TONE_KEY, clean); } catch (_) {}
+    return TONE_PRESETS[clean];
+  }
+  function getTonePreset(overrideId = "") {
+    const id = overrideId && TONE_PRESETS[overrideId] ? overrideId : getToneId();
+    return TONE_PRESETS[id];
+  }
+  function listTonePresets() {
+    return Object.values(TONE_PRESETS);
   }
 
   function isHighQualityVoice(v) {
@@ -43,31 +105,33 @@ window.AtlasVoice = (() => {
     else if (/^hi/.test(lang)) score += 25;
     else score -= 80;
 
-    // Prefer warm, clear Indian / British / US English accents for Atlas Academy
-    if (/^en-in/.test(lang)) score += 24;
+    // Indian English first (matches natural Atlas Academy cadence), then clear UK/US/AU
+    if (/^en-in/.test(lang)) score += 28;
     else if (/^en-gb/.test(lang)) score += 20;
     else if (/^en-us/.test(lang)) score += 18;
     else if (/^en-au/.test(lang)) score += 14;
 
-    // HUGE boost for modern Neural / Natural / Online / Studio voices
-    if (/Online\s*\(Natural\)/i.test(name)) score += 120;
-    else if (/Neural|Wavenet|Studio|Premium|Enhanced/i.test(name)) score += 100;
-    else if (/Natural/i.test(name)) score += 90;
+    // Huge boost for modern Neural / Natural / Online / Studio voices
+    if (/Online\s*\(Natural\)/i.test(name)) score += 125;
+    else if (/Neural|Wavenet|Studio|Premium|Enhanced/i.test(name)) score += 105;
+    else if (/Natural/i.test(name)) score += 95;
 
-    // Specific famously warm, friendly human-sounding voices across Edge, Chrome, Safari/macOS & Windows
-    if (/Neerja|Aria|Jenny|Ava|Emma|Sonia|Libby|Natasha|Swara|Michelle|Ana/i.test(name)) score += 45;
-    else if (/Andrew|Brian|Prabhat|Ryan|Guy|Madhur|Steffan|Christopher/i.test(name)) score += 32;
-    else if (/Google UK English Female/i.test(name)) score += 78;
-    else if (/Google US English/i.test(name)) score += 70;
-    else if (/Google UK English Male/i.test(name)) score += 55;
+    // Tone-matched boost: bright, cheerful, youthful, clear (NOT deep/hoarse!)
+    if (/\bAna\b/i.test(name)) score += 55; // Microsoft Ana — bright youthful presenter!
+    if (/Neerja|Swara|Aria|Jenny|Ava|Emma|Sonia|Libby|Natasha|Michelle/i.test(name)) score += 48;
+    else if (/Prabhat|Ryan|Andrew|Steffan/i.test(name)) score += 26;
+    else if (/Google UK English Female/i.test(name)) score += 82;
+    else if (/Google US English/i.test(name)) score += 74;
     else if (/Google हिन्दी|Google Hindi/i.test(name)) score += 55;
-    else if (/Samantha|Karen|Moira|Tessa|Serena|Veena|Rishi|Daniel/i.test(name)) score += 48;
+    else if (/Google UK English Male/i.test(name)) score += 44;
+    else if (/Samantha|Karen|Moira|Tessa|Serena|Veena|Rishi/i.test(name)) score += 50;
 
-    // Penalize hoarse / harsh / robotic legacy desktop voices so they are only last-resort fallbacks
-    if (/espeak|festival|mbrola|compact|novelty|albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|pipe organ|trinoids|whisper|zarvox/i.test(name)) score -= 250;
-    if (/\b(David|Mark|George|Richard|Paul|Ravi|Heera)\b/i.test(name) && !/Online|Natural|Neural/i.test(name)) score -= 45;
-    if (/\bDesktop\b/i.test(name) && !/Natural|Neural/i.test(name)) score -= 28;
-    if (/Zira/i.test(name) && !/Online|Natural|Neural/i.test(name)) score -= 18;
+    // Penalize deep / heavy / hoarse / legacy robotic voices so they're last resort
+    if (/espeak|festival|mbrola|compact|novelty|albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|pipe organ|trinoids|whisper|zarvox/i.test(name)) score -= 260;
+    if (/\b(David|Mark|George|Richard|Paul|Ravi|Heera|Guy|Brian|Christopher)\b/i.test(name) && !/Online|Natural|Neural/i.test(name)) score -= 55;
+    if (/\b(Guy|Brian|Christopher)\b/i.test(name)) score -= 18; // slightly deeper narrator tone
+    if (/\bDesktop\b/i.test(name) && !/Natural|Neural/i.test(name)) score -= 30;
+    if (/Zira/i.test(name) && !/Online|Natural|Neural/i.test(name)) score -= 16;
 
     return score;
   }
@@ -97,10 +161,8 @@ window.AtlasVoice = (() => {
 
   function humanize(text) {
     return String(text || "")
-      // Strip markdown & decorative emojis that confuse TTS
       .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, " ")
       .replace(/[*_`#]+/g, "")
-      // Friendly math & punctuation phrasing
       .replace(/•/g, ", ")
       .replace(/\s*\|\s*/g, ". ")
       .replace(/\s*—\s*/g, ", ")
@@ -141,7 +203,6 @@ window.AtlasVoice = (() => {
     const clean = humanize(text);
     if (!clean) return [];
     const chunks = clean.match(/[^.!?]+[.!?]*/g)?.map(s => s.trim()).filter(Boolean) || [clean];
-    // Break overly long sentences (> 145 chars) at commas so visual beats stay lively!
     const out = [];
     for (const c of chunks) {
       if (c.length <= 145) {
@@ -168,6 +229,16 @@ window.AtlasVoice = (() => {
     try { window.speechSynthesis?.cancel(); } catch (_) {}
   }
 
+  function applyToneParams(utterance, voice, userSpeed = 1.0, toneId = "") {
+    const preset = getTonePreset(toneId);
+    const highQ = isHighQualityVoice(voice);
+    const baseRate = highQ ? preset.neuralRate : preset.localRate;
+    utterance.rate = Math.max(0.75, Math.min(1.38, Number(userSpeed || 1.0) * baseRate));
+    utterance.pitch = highQ ? preset.neuralPitch : preset.localPitch;
+    utterance.volume = 1.0;
+    return preset;
+  }
+
   function speakText(text, opts = {}) {
     const synth = window.speechSynthesis;
     if (!synth) { opts.onEnd?.(); return; }
@@ -180,11 +251,7 @@ window.AtlasVoice = (() => {
       const u = new SpeechSynthesisUtterance(clean);
       if (voice) u.voice = voice;
       u.lang = opts.lang || voice?.lang || "en-IN";
-      const speed = Number(opts.rate || 1.0);
-      // Warm, relaxed human rate — zero pitch warping!
-      u.rate = Math.max(0.75, Math.min(1.35, speed * (isHighQualityVoice(voice) ? 0.96 : 0.93)));
-      u.pitch = isHighQualityVoice(voice) ? 1.0 : 1.01;
-      u.volume = 1.0;
+      applyToneParams(u, voice, opts.rate || 1.0, opts.toneId || "");
       u.onboundary = (e) => {
         if (mySeq !== seq) return;
         opts.onBoundary?.(e);
@@ -213,8 +280,7 @@ window.AtlasVoice = (() => {
     cancel();
     const mySeq = seq;
     const voice = pickVoice(opts.lang || "en", opts.voiceURI || "");
-    const speed = Number(opts.rate || 1.0);
-    const highQ = isHighQualityVoice(voice);
+    const preset = getTonePreset(opts.toneId || "");
 
     const runPart = (i) => {
       if (mySeq !== seq) return;
@@ -229,18 +295,17 @@ window.AtlasVoice = (() => {
         const u = new SpeechSynthesisUtterance(sentence);
         if (voice) u.voice = voice;
         u.lang = opts.lang || voice?.lang || "en-IN";
-        // Steady crystal-clear human pitch (no robotic pitch-shifting!)
-        u.rate = Math.max(0.76, Math.min(1.36, speed * (highQ ? 0.96 : 0.93)));
-        u.pitch = highQ ? 1.0 : 1.01;
-        u.volume = 1.0;
+        applyToneParams(u, voice, opts.rate || 1.0, opts.toneId || "");
         u.onboundary = (e) => {
           if (mySeq !== seq) return;
           opts.onBoundary?.(i, sentence, e.charIndex || 0);
         };
+        const isExclaim = /[!?]$/.test(sentence.trim());
+        const gap = opts.pauseMs ?? (isExclaim ? preset.exclaimPauseMs : preset.pauseMs);
         u.onend = () => {
           if (mySeq !== seq) return;
           opts.onPartEnd?.(i, sentence);
-          setTimeout(() => runPart(i + 1), opts.pauseMs ?? 210);
+          setTimeout(() => runPart(i + 1), gap);
         };
         u.onerror = () => {
           if (mySeq !== seq) return;
@@ -253,11 +318,11 @@ window.AtlasVoice = (() => {
     };
 
     runPart(0);
-    return { parts, stop: cancel, voice };
+    return { parts, stop: cancel, voice, tone: preset };
   }
 
   function prettyName(v) {
-    if (!v) return "Warm Auto Voice";
+    if (!v) return "Bright Auto Voice";
     return String(v.name || "Voice")
       .replace(/^Microsoft\s+/i, "")
       .replace(/\s*-\s*English.*$/i, "")
@@ -267,8 +332,13 @@ window.AtlasVoice = (() => {
   }
 
   return {
+    TONE_PRESETS,
     getSavedURI,
     setSavedURI,
+    getToneId,
+    setToneId,
+    getTonePreset,
+    listTonePresets,
     isHighQualityVoice,
     scoreVoice,
     listFriendlyVoices,

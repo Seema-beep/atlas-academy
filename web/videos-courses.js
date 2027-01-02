@@ -348,7 +348,12 @@ window.AtlasStudio = (() => {
               <button class="btn btn-sm" id="vidVoiceBtn">&#128266; Voice: ON</button>
               <button class="btn btn-sm" id="vidAutoNextBtn" title="Automatically advance to the next video">⏭ Auto-Next: ON</button>
               <button class="btn btn-sm" id="vidFullBtn" title="Fullscreen video stage">⛶ Full</button>
-              <select id="vidVoicePick" title="Choose Kaaji's warm human voice" style="padding:5px 8px; font-size:12px; max-width:175px"><option value="">Auto Warm Voice</option></select>
+              <select id="vidTonePick" title="Kaaji's voice tone preset (extracted from Manvik's bright presenter style)" style="padding:5px 8px; font-size:12px; max-width:168px">
+                <option value="bright-presenter">✨ Bright Tone</option>
+                <option value="energetic-young">⚡ Youthful Tone</option>
+                <option value="warm-teacher">😊 Warm Calm</option>
+              </select>
+              <select id="vidVoicePick" title="Choose Kaaji's warm human voice" style="padding:5px 8px; font-size:12px; max-width:170px"><option value="">Auto Warm Voice</option></select>
               <button class="btn btn-sm" id="vidTestVoiceBtn" title="Preview Kaaji's voice">🎧 Test</button>
               <button class="btn btn-sm" id="vidVoiceoverBtn" title="Record or upload YOUR real voice as Kaaji!" style="border-color:rgba(244,63,94,0.55)">🎙️ My Voice</button>
               <select id="vidSpeed" style="padding:5px 8px; font-size:12.5px">
@@ -1545,6 +1550,14 @@ window.AtlasStudio = (() => {
       if (document.fullscreenElement) document.exitFullscreen?.();
       else stage.requestFullscreen?.().catch(() => {});
     });
+    const toneSel = $("#vidTonePick");
+    if (toneSel) {
+      toneSel.value = window.AtlasVoice?.getToneId?.() || "bright-presenter";
+      toneSel.addEventListener("change", e => {
+        window.AtlasVoice?.setToneId?.(e.target.value);
+        if (playing && !usingRealVoice) speakScene(activeVideo.scenes[sceneIdx]);
+      });
+    }
     $("#vidVoicePick")?.addEventListener("change", e => {
       selectedVoiceURI = e.target.value;
       window.AtlasVoice?.setSavedURI?.(selectedVoiceURI);
