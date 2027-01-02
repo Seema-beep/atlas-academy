@@ -451,18 +451,27 @@ window.AtlasStudio = (() => {
 
     function populateVoices() {
       const sel = $("#vidVoicePick");
-      if (!sel || !window.speechSynthesis) return;
-      const list = window.AtlasVoice
+      if (!sel) return;
+      const studioList = window.AtlasVoice?.listStudioVoices?.() || [];
+      const browserList = window.AtlasVoice
         ? window.AtlasVoice.listFriendlyVoices("en")
-        : (window.speechSynthesis.getVoices() || []).filter(v => /en|hi/i.test(v.lang));
-      if (!list.length) return;
-      const autoV = pickFriendlyVoice();
-      const autoLabel = window.AtlasVoice ? window.AtlasVoice.prettyName(autoV) : (autoV?.name || "Warm Voice").slice(0, 22);
-      sel.innerHTML = `<option value="">Auto: ${esc(autoLabel)}</option>` +
-        list.slice(0, 22).map(v => {
-          const lbl = window.AtlasVoice ? window.AtlasVoice.prettyName(v) : v.name.slice(0, 28);
-          return `<option value="${esc(v.voiceURI)}" ${v.voiceURI === selectedVoiceURI ? "selected" : ""}>${esc(lbl)}</option>`;
-        }).join("");
+        : ((window.speechSynthesis?.getVoices?.() || []).filter(v => /en|hi/i.test(v.lang)));
+      const studioOpts = studioList.length
+        ? `<optgroup label="✨ Studio AI Voices (All Browsers)">` +
+          studioList.map(v => {
+            const val = `studio:${v.id}`;
+            return `<option value="${esc(val)}" ${val === selectedVoiceURI ? "selected" : ""}>${esc(v.label)}</option>`;
+          }).join("") + `</optgroup>`
+        : "";
+      const browserOpts = browserList.length
+        ? `<optgroup label="Device / Browser Voices">` +
+          browserList.slice(0, 18).map(v => {
+            const lbl = window.AtlasVoice ? window.AtlasVoice.prettyName(v) : v.name.slice(0, 28);
+            return `<option value="${esc(v.voiceURI)}" ${v.voiceURI === selectedVoiceURI ? "selected" : ""}>${esc(lbl)}</option>`;
+          }).join("") + `</optgroup>`
+        : "";
+      sel.innerHTML = studioOpts + browserOpts || `<option value="studio:Leda">★ Studio Leda (Bright)</option>`;
+      if (selectedVoiceURI) sel.value = selectedVoiceURI;
     }
     populateVoices();
     try { if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = populateVoices; } catch (_) {}
@@ -524,12 +533,12 @@ window.AtlasStudio = (() => {
         if (res && res.used) return;
       }
 
-      if (!window.speechSynthesis) return;
+      if (!window.AtlasVoice && !window.speechSynthesis) return;
       speakSceneTTS(scene, previewParts, mySeq);
     }
 
     function speakSceneTTS(scene, previewParts, mySeq) {
-      if (mySeq !== speechSeq || !playing || !voiceOn || !window.speechSynthesis) return;
+      if (mySeq !== speechSeq || !playing || !voiceOn || (!window.AtlasVoice && !window.speechSynthesis)) return;
 
       if (window.AtlasVoice) {
         window.AtlasVoice.speakSequence(scene.narration, {
@@ -1591,7 +1600,8 @@ window.AtlasStudio = (() => {
     $("#vidSpeed").addEventListener("change", e => {
       speed = parseFloat(e.target.value);
       window.AtlasVoiceover?.setPlaybackSpeed?.(speed);
-      if (playing && !usingRealVoice) speakScene(activeVideo.scenes[sceneIdx]);
+      window.AtlasVoice?.setSpeed?.(speed);
+      if (playing && !usingRealVoice && !window.AtlasVoice) speakScene(activeVideo.scenes[sceneIdx]);
     });
 
     renderVidList();

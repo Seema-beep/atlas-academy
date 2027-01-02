@@ -1,30 +1,41 @@
 /* =====================================================================
-   ATLAS ACADEMY — Shared Human-Friendly Voice Engine (window.AtlasVoice)
-   Includes Kaaji's Extracted Tone Profile ("bright-presenter"), tuned
-   from Manvik's uploaded speaking sample (5.7s OGG, ~115-125 WPM,
-   bright/cheerful/youthful/clear presenter cadence — zero hoarseness!):
-   1. Ranks & picks bright, clear Natural / Neural / Google voices
-      (heavily penalizing deep, flat, or hoarse legacy voices)
-   2. Uses clean steady pitch per tone preset (zero sentence-by-sentence
-      pitch-warping artifacts!)
-   3. Humanizes text (expands math symbols, units, ₹49 & strips emojis)
-   4. Saves both chosen voice AND tone preset globally across the app
-   5. Fires real-time sentence/word boundary callbacks to drive 3D video
-      demonstration changes in sync with Kaaji's voice!
+   ATLAS ACADEMY — Shared Studio AI + Human-Friendly Voice Engine
+   Priority:
+   1. Studio AI Voice (FREE-tier gemini-3.8-flash-tts via Cloudflare
+      atlas-gemini-proxy/tts — REAL studio-grade, zero-hoarseness voice
+      that sounds IDENTICAL in Chrome, Edge, Safari & Mobile!)
+      • Cached in memory + Cache API for instant replay & zero wasted calls
+      • Style matched to Manvik's bright, cheerful, youthful presenter tone
+   2. Fixed Browser TTS fallback (CRITICAL Chromium fix: matches u.lang
+      to voice.lang so Chrome never overrides back to hoarse OS voice;
+      prioritizes Microsoft Neerja, Ana, Google UK/US Female!)
    ===================================================================== */
 
 window.AtlasVoice = (() => {
-  const PREF_KEY = "atlas_kaaji_voice_uri_v1";
+  const TTS_ENDPOINT = "https://atlas-gemini-proxy.atlas-academy-manvik.workers.dev/tts";
+  const PREF_KEY = "atlas_kaaji_voice_uri_v2"; // e.g. "studio:Leda" or browser voiceURI
   const TONE_KEY = "atlas_kaaji_tone_v1";
-  let seq = 0;
+  const CACHE_NAME = "atlas-studio-tts-v1";
 
-  // Extracted from user's uploaded speaking sample:
-  // ~5.70s clip, crisp articulation, cheerful rising greeting, clear confident energy
+  let seq = 0;
+  let activeAudio = null;
+  let activeObjURL = null;
+  const memCache = new Map(); // cacheKey -> Blob
+
+  const STUDIO_VOICES = [
+    { id: "Leda", label: "★ Studio Leda (Bright Youthful)" },
+    { id: "Puck", label: "★ Studio Puck (Upbeat Friendly)" },
+    { id: "Zephyr", label: "★ Studio Zephyr (Crisp Bright)" },
+    { id: "Aoede", label: "★ Studio Aoede (Warm Breezy)" },
+    { id: "Kore", label: "★ Studio Kore (Clear Teacher)" }
+  ];
+  const STUDIO_VOICE_SET = new Set(STUDIO_VOICES.map(v => v.id));
+
   const TONE_PRESETS = {
     "bright-presenter": {
       id: "bright-presenter",
-      label: "✨ Bright Presenter (Kaaji Default)",
-      desc: "Cheerful, energetic, clear & youthful — modeled on Manvik's presenter tone.",
+      label: "✨ Bright Tone",
+      style: "bright, cheerful, youthful, enthusiastic, clear and friendly presenter tone with crisp pronunciation, zero hoarseness",
       neuralRate: 0.99,
       localRate: 0.96,
       neuralPitch: 1.05,
@@ -32,37 +43,37 @@ window.AtlasVoice = (() => {
       pauseMs: 220,
       exclaimPauseMs: 280
     },
+    "energetic-young": {
+      id: "energetic-young",
+      label: "⚡ Youthful Tone",
+      style: "super upbeat, lively, energetic, joyful and bright young teacher speaking with excitement and crystal-clear diction",
+      neuralRate: 1.03,
+      localRate: 1.0,
+      neuralPitch: 1.1,
+      localPitch: 1.18,
+      pauseMs: 190,
+      exclaimPauseMs: 240
+    },
     "warm-teacher": {
       id: "warm-teacher",
-      label: "😊 Warm & Calm Teacher",
-      desc: "Gentle, steady, relaxed pace ideal for deep study & revision.",
+      label: "😊 Warm Calm",
+      style: "warm, gentle, encouraging, calm and crystal-clear teacher explaining patiently and naturally",
       neuralRate: 0.93,
-      localRate: 0.90,
+      localRate: 0.9,
       neuralPitch: 1.0,
       localPitch: 1.02,
       pauseMs: 260,
       exclaimPauseMs: 300
-    },
-    "energetic-young": {
-      id: "energetic-young",
-      label: "⚡ High-Energy Youthful",
-      desc: "Extra bright, lively & upbeat for fun intros and quick recaps.",
-      neuralRate: 1.03,
-      localRate: 1.00,
-      neuralPitch: 1.10,
-      localPitch: 1.18,
-      pauseMs: 190,
-      exclaimPauseMs: 240
     }
   };
 
   function getSavedURI() {
-    try { return localStorage.getItem(PREF_KEY) || ""; } catch (_) { return ""; }
+    try { return localStorage.getItem(PREF_KEY) || "studio:Leda"; } catch (_) { return "studio:Leda"; }
   }
   function setSavedURI(uri) {
     try {
       if (uri) localStorage.setItem(PREF_KEY, uri);
-      else localStorage.removeItem(PREF_KEY);
+      else localStorage.setItem(PREF_KEY, "studio:Leda");
     } catch (_) {}
   }
 
@@ -70,9 +81,7 @@ window.AtlasVoice = (() => {
     try {
       const id = localStorage.getItem(TONE_KEY) || "bright-presenter";
       return TONE_PRESETS[id] ? id : "bright-presenter";
-    } catch (_) {
-      return "bright-presenter";
-    }
+    } catch (_) { return "bright-presenter"; }
   }
   function setToneId(id) {
     const clean = TONE_PRESETS[id] ? id : "bright-presenter";
@@ -80,11 +89,23 @@ window.AtlasVoice = (() => {
     return TONE_PRESETS[clean];
   }
   function getTonePreset(overrideId = "") {
-    const id = overrideId && TONE_PRESETS[overrideId] ? overrideId : getToneId();
-    return TONE_PRESETS[id];
+    return TONE_PRESETS[overrideId] || TONE_PRESETS[getToneId()];
   }
   function listTonePresets() {
     return Object.values(TONE_PRESETS);
+  }
+  function listStudioVoices() {
+    return [...STUDIO_VOICES];
+  }
+
+  function resolveStudioVoice(uri) {
+    const raw = uri || getSavedURI();
+    if (!raw || raw === "studio" || raw === "auto") return "Leda";
+    if (raw.startsWith("studio:")) {
+      const v = raw.slice(7);
+      return STUDIO_VOICE_SET.has(v) ? v : "Leda";
+    }
+    return null; // user explicitly selected a browser voice
   }
 
   function isHighQualityVoice(v) {
@@ -98,41 +119,32 @@ window.AtlasVoice = (() => {
     const lang = String(v.lang || "").toLowerCase();
     const want = String(preferredLang || "en").slice(0, 2).toLowerCase();
     let score = 0;
-
-    // Language match
     if (lang.startsWith(want)) score += 60;
     else if (/^en/.test(lang)) score += 45;
     else if (/^hi/.test(lang)) score += 25;
     else score -= 80;
 
-    // Indian English first (matches natural Atlas Academy cadence), then clear UK/US/AU
     if (/^en-in/.test(lang)) score += 28;
     else if (/^en-gb/.test(lang)) score += 20;
     else if (/^en-us/.test(lang)) score += 18;
     else if (/^en-au/.test(lang)) score += 14;
 
-    // Huge boost for modern Neural / Natural / Online / Studio voices
     if (/Online\s*\(Natural\)/i.test(name)) score += 125;
     else if (/Neural|Wavenet|Studio|Premium|Enhanced/i.test(name)) score += 105;
     else if (/Natural/i.test(name)) score += 95;
 
-    // Tone-matched boost: bright, cheerful, youthful, clear (NOT deep/hoarse!)
-    if (/\bAna\b/i.test(name)) score += 55; // Microsoft Ana — bright youthful presenter!
-    if (/Neerja|Swara|Aria|Jenny|Ava|Emma|Sonia|Libby|Natasha|Michelle/i.test(name)) score += 48;
+    if (/Neerja/i.test(name)) score += 95;
+    if (/\bAna\b/i.test(name)) score += 75;
+    if (/Swara|Aria|Jenny|Ava|Emma|Sonia|Libby|Natasha|Michelle/i.test(name)) score += 52;
     else if (/Prabhat|Ryan|Andrew|Steffan/i.test(name)) score += 26;
-    else if (/Google UK English Female/i.test(name)) score += 82;
+    else if (/Google UK English Female/i.test(name)) score += 88;
     else if (/Google US English/i.test(name)) score += 74;
-    else if (/Google हिन्दी|Google Hindi/i.test(name)) score += 55;
-    else if (/Google UK English Male/i.test(name)) score += 44;
-    else if (/Samantha|Karen|Moira|Tessa|Serena|Veena|Rishi/i.test(name)) score += 50;
+    else if (/Google हिन्दी|Google Hindi/i.test(name)) score += 62;
+    else if (/Samantha|Karen|Moira|Tessa|Serena|Veena|Rishi/i.test(name)) score += 55;
 
-    // Penalize deep / heavy / hoarse / legacy robotic voices so they're last resort
     if (/espeak|festival|mbrola|compact|novelty|albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|pipe organ|trinoids|whisper|zarvox/i.test(name)) score -= 260;
-    if (/\b(David|Mark|George|Richard|Paul|Ravi|Heera|Guy|Brian|Christopher)\b/i.test(name) && !/Online|Natural|Neural/i.test(name)) score -= 55;
-    if (/\b(Guy|Brian|Christopher)\b/i.test(name)) score -= 18; // slightly deeper narrator tone
+    if (/\b(David|Mark|George|Richard|Paul|Ravi|Heera)\b/i.test(name) && !/Online|Natural|Neural/i.test(name)) score -= 55;
     if (/\bDesktop\b/i.test(name) && !/Natural|Neural/i.test(name)) score -= 30;
-    if (/Zira/i.test(name) && !/Online|Natural|Neural/i.test(name)) score -= 16;
-
     return score;
   }
 
@@ -151,12 +163,21 @@ window.AtlasVoice = (() => {
     const all = synth.getVoices() || [];
     if (!all.length) return null;
     const uri = overrideURI || getSavedURI();
-    if (uri) {
+    if (uri && !uri.startsWith("studio:")) {
       const exact = all.find(v => v.voiceURI === uri);
       if (exact) return exact;
     }
-    const ranked = listFriendlyVoices(preferredLang);
-    return ranked[0] || all[0];
+    return listFriendlyVoices(preferredLang)[0] || all[0];
+  }
+
+  function prettyName(v) {
+    if (!v) return "Studio Leda ★";
+    return String(v.name || "Voice")
+      .replace(/^Microsoft\s+/i, "")
+      .replace(/\s*-\s*English.*$/i, "")
+      .replace(/\s*\(Natural\)/i, " ★")
+      .trim()
+      .slice(0, 28);
   }
 
   function humanize(text) {
@@ -224,114 +245,256 @@ window.AtlasVoice = (() => {
     return out;
   }
 
+  function stopAudioEl() {
+    if (activeAudio) {
+      try { activeAudio.pause(); activeAudio.src = ""; } catch (_) {}
+      activeAudio = null;
+    }
+    if (activeObjURL) {
+      try { URL.revokeObjectURL(activeObjURL); } catch (_) {}
+      activeObjURL = null;
+    }
+  }
+
   function cancel() {
     seq += 1;
+    stopAudioEl();
     try { window.speechSynthesis?.cancel(); } catch (_) {}
   }
 
-  function applyToneParams(utterance, voice, userSpeed = 1.0, toneId = "") {
+  async function hashKey(str) {
+    if (window.crypto?.subtle && window.TextEncoder) {
+      const buf = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).slice(0, 10).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
+    return (h >>> 0).toString(16);
+  }
+
+  async function fetchStudioBlob(text, voice, style) {
+    const clean = humanize(text).slice(0, 620);
+    if (!clean) return null;
+    const rawKey = `${voice}|${style}|${clean}`;
+    if (memCache.has(rawKey)) return memCache.get(rawKey);
+
+    const cacheUrl = `https://atlas-tts-cache.local/${await hashKey(rawKey)}.wav`;
+    try {
+      if ("caches" in window) {
+        const c = await caches.open(CACHE_NAME);
+        const hit = await c.match(cacheUrl);
+        if (hit) {
+          const b = await hit.blob();
+          if (b.size > 1000) { memCache.set(rawKey, b); return b; }
+        }
+      }
+    } catch (_) {}
+
+    const res = await fetch(TTS_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: clean, voice, style })
+    });
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    if (!blob || blob.size < 1000) return null;
+
+    memCache.set(rawKey, blob);
+    // Keep memory cache bounded (~24 clips)
+    if (memCache.size > 24) {
+      const firstKey = memCache.keys().next().value;
+      memCache.delete(firstKey);
+    }
+    try {
+      if ("caches" in window) {
+        const c = await caches.open(CACHE_NAME);
+        await c.put(cacheUrl, new Response(blob, { headers: { "Content-Type": blob.type || "audio/wav" } }));
+      }
+    } catch (_) {}
+    return blob;
+  }
+
+  function waitForVoices(timeoutMs = 700) {
+    const synth = window.speechSynthesis;
+    if (!synth) return Promise.resolve([]);
+    const now = synth.getVoices() || [];
+    if (now.length) return Promise.resolve(now);
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = () => { if (!done) { done = true; resolve(synth.getVoices() || []); } };
+      const t = setTimeout(finish, timeoutMs);
+      try { synth.addEventListener("voiceschanged", () => { clearTimeout(t); finish(); }, { once: true }); } catch (_) {}
+    });
+  }
+
+  function applyBrowserTone(utterance, voice, userSpeed = 1.0, toneId = "") {
     const preset = getTonePreset(toneId);
     const highQ = isHighQualityVoice(voice);
-    const baseRate = highQ ? preset.neuralRate : preset.localRate;
-    utterance.rate = Math.max(0.75, Math.min(1.38, Number(userSpeed || 1.0) * baseRate));
+    // CRITICAL CHROMIUM FIX: always match u.lang to voice.lang so Chrome never resets to the hoarse OS voice!
+    if (voice) {
+      utterance.voice = voice;
+      utterance.lang = voice.lang || "en-US";
+    }
+    utterance.rate = Math.max(0.75, Math.min(1.38, Number(userSpeed || 1.0) * (highQ ? preset.neuralRate : preset.localRate)));
     utterance.pitch = highQ ? preset.neuralPitch : preset.localPitch;
     utterance.volume = 1.0;
     return preset;
   }
 
-  function speakText(text, opts = {}) {
+  function speakBrowserFallback(cleanText, opts, mySeq) {
     const synth = window.speechSynthesis;
     if (!synth) { opts.onEnd?.(); return; }
+    waitForVoices(650).then(() => {
+      if (mySeq !== seq) return;
+      try {
+        const voice = pickVoice(opts.lang || "en", opts.voiceURI || "");
+        const u = new SpeechSynthesisUtterance(cleanText);
+        if (!voice) u.lang = opts.lang || "en-IN";
+        applyBrowserTone(u, voice, opts.rate || 1.0, opts.toneId || "");
+        u.onboundary = (e) => { if (mySeq === seq) opts.onBoundary?.(e); };
+        u.onend = () => { if (mySeq === seq) opts.onEnd?.(); };
+        u.onerror = () => { if (mySeq === seq) opts.onEnd?.(); };
+        synth.speak(u);
+      } catch (_) {
+        opts.onEnd?.();
+      }
+    });
+  }
+
+  async function speakText(text, opts = {}) {
     cancel();
     const mySeq = seq;
-    const clean = humanize(text).slice(0, 750);
+    const clean = humanize(text).slice(0, 620);
     if (!clean) { opts.onEnd?.(); return; }
-    try {
-      const voice = pickVoice(opts.lang || "en", opts.voiceURI || "");
-      const u = new SpeechSynthesisUtterance(clean);
-      if (voice) u.voice = voice;
-      u.lang = opts.lang || voice?.lang || "en-IN";
-      applyToneParams(u, voice, opts.rate || 1.0, opts.toneId || "");
-      u.onboundary = (e) => {
+
+    const studioVoice = resolveStudioVoice(opts.voiceURI);
+    if (studioVoice) {
+      try {
+        const preset = getTonePreset(opts.toneId || "");
+        const blob = await fetchStudioBlob(clean, studioVoice, preset.style);
         if (mySeq !== seq) return;
-        opts.onBoundary?.(e);
-      };
-      u.onend = () => {
-        if (mySeq !== seq) return;
-        opts.onEnd?.();
-      };
-      u.onerror = () => {
-        if (mySeq !== seq) return;
-        opts.onEnd?.();
-      };
-      synth.speak(u);
-    } catch (_) {
-      opts.onEnd?.();
+        if (blob) {
+          stopAudioEl();
+          const url = URL.createObjectURL(blob);
+          activeObjURL = url;
+          const a = new Audio(url);
+          activeAudio = a;
+          a.playbackRate = Math.max(0.7, Math.min(1.5, Number(opts.rate || 1.0)));
+          a.onended = () => { if (mySeq === seq) { stopAudioEl(); opts.onEnd?.(); } };
+          a.onerror = () => { if (mySeq === seq) { stopAudioEl(); speakBrowserFallback(clean, opts, mySeq); } };
+          await a.play();
+          return;
+        }
+      } catch (_) {}
     }
+
+    if (mySeq === seq) speakBrowserFallback(clean, opts, mySeq);
   }
 
   function speakSequence(rawText, opts = {}) {
-    const synth = window.speechSynthesis;
     const parts = splitSentences(rawText);
-    if (!synth || !parts.length) {
+    if (!parts.length) {
       opts.onDone?.();
       return { parts, stop: () => {} };
     }
     cancel();
     const mySeq = seq;
-    const voice = pickVoice(opts.lang || "en", opts.voiceURI || "");
     const preset = getTonePreset(opts.toneId || "");
+    const studioVoice = resolveStudioVoice(opts.voiceURI);
 
-    const runPart = (i) => {
+    const runPart = async (i) => {
       if (mySeq !== seq) return;
       if (opts.shouldContinue && !opts.shouldContinue()) return;
-      if (i >= parts.length) {
-        opts.onDone?.();
-        return;
-      }
+      if (i >= parts.length) { opts.onDone?.(); return; }
+
       const sentence = parts[i];
-      opts.onPartStart?.(i, sentence, parts.length, voice);
-      try {
-        const u = new SpeechSynthesisUtterance(sentence);
-        if (voice) u.voice = voice;
-        u.lang = opts.lang || voice?.lang || "en-IN";
-        applyToneParams(u, voice, opts.rate || 1.0, opts.toneId || "");
-        u.onboundary = (e) => {
-          if (mySeq !== seq) return;
-          opts.onBoundary?.(i, sentence, e.charIndex || 0);
-        };
-        const isExclaim = /[!?]$/.test(sentence.trim());
-        const gap = opts.pauseMs ?? (isExclaim ? preset.exclaimPauseMs : preset.pauseMs);
-        u.onend = () => {
-          if (mySeq !== seq) return;
-          opts.onPartEnd?.(i, sentence);
-          setTimeout(() => runPart(i + 1), gap);
-        };
-        u.onerror = () => {
-          if (mySeq !== seq) return;
-          setTimeout(() => runPart(i + 1), 130);
-        };
-        synth.speak(u);
-      } catch (_) {
-        setTimeout(() => runPart(i + 1), 130);
+      opts.onPartStart?.(i, sentence, parts.length, studioVoice ? { name: `Studio ${studioVoice} ★` } : pickVoice("en", opts.voiceURI));
+
+      // Prefetch the NEXT sentence in the background for buttery zero-gap transitions!
+      if (studioVoice && i + 1 < parts.length) {
+        fetchStudioBlob(parts[i + 1], studioVoice, preset.style).catch(() => {});
       }
+
+      if (studioVoice) {
+        try {
+          const blob = await fetchStudioBlob(sentence, studioVoice, preset.style);
+          if (mySeq !== seq) return;
+          if (blob) {
+            stopAudioEl();
+            const url = URL.createObjectURL(blob);
+            activeObjURL = url;
+            const a = new Audio(url);
+            activeAudio = a;
+            a.playbackRate = Math.max(0.7, Math.min(1.5, Number(opts.rate || 1.0)));
+            a.addEventListener("timeupdate", () => {
+              if (mySeq !== seq || activeAudio !== a) return;
+              const frac = a.duration > 0 ? a.currentTime / a.duration : 0;
+              opts.onBoundary?.(i, sentence, Math.floor(frac * sentence.length));
+            });
+            a.addEventListener("ended", () => {
+              if (mySeq !== seq || activeAudio !== a) return;
+              stopAudioEl();
+              opts.onPartEnd?.(i, sentence);
+              const gap = opts.pauseMs ?? (/[!?]$/.test(sentence.trim()) ? preset.exclaimPauseMs : preset.pauseMs);
+              setTimeout(() => runPart(i + 1), gap);
+            });
+            a.addEventListener("error", () => {
+              if (mySeq !== seq || activeAudio !== a) return;
+              stopAudioEl();
+              runBrowserPart(i);
+            });
+            await a.play();
+            return;
+          }
+        } catch (_) {}
+      }
+
+      if (mySeq === seq) runBrowserPart(i);
+    };
+
+    const runBrowserPart = (i) => {
+      if (mySeq !== seq) return;
+      if (opts.shouldContinue && !opts.shouldContinue()) return;
+      const synth = window.speechSynthesis;
+      if (!synth) { opts.onDone?.(); return; }
+      const sentence = parts[i];
+      waitForVoices(500).then(() => {
+        if (mySeq !== seq) return;
+        try {
+          const voice = pickVoice(opts.lang || "en", opts.voiceURI || "");
+          const u = new SpeechSynthesisUtterance(sentence);
+          if (!voice) u.lang = opts.lang || "en-IN";
+          applyBrowserTone(u, voice, opts.rate || 1.0, opts.toneId || "");
+          u.onboundary = (e) => { if (mySeq === seq) opts.onBoundary?.(i, sentence, e.charIndex || 0); };
+          const gap = opts.pauseMs ?? (/[!?]$/.test(sentence.trim()) ? preset.exclaimPauseMs : preset.pauseMs);
+          u.onend = () => {
+            if (mySeq !== seq) return;
+            opts.onPartEnd?.(i, sentence);
+            setTimeout(() => runPart(i + 1), gap);
+          };
+          u.onerror = () => {
+            if (mySeq !== seq) return;
+            setTimeout(() => runPart(i + 1), 130);
+          };
+          synth.speak(u);
+        } catch (_) {
+          setTimeout(() => runPart(i + 1), 130);
+        }
+      });
     };
 
     runPart(0);
-    return { parts, stop: cancel, voice, tone: preset };
+    return { parts, stop: cancel, tone: preset, studioVoice };
   }
 
-  function prettyName(v) {
-    if (!v) return "Bright Auto Voice";
-    return String(v.name || "Voice")
-      .replace(/^Microsoft\s+/i, "")
-      .replace(/\s*-\s*English.*$/i, "")
-      .replace(/\s*\(Natural\)/i, " ★")
-      .trim()
-      .slice(0, 28);
+  function setSpeed(speed) {
+    if (activeAudio) {
+      try { activeAudio.playbackRate = Math.max(0.7, Math.min(1.5, Number(speed || 1.0))); } catch (_) {}
+    }
   }
 
   return {
+    STUDIO_VOICES,
     TONE_PRESETS,
     getSavedURI,
     setSavedURI,
@@ -339,6 +502,8 @@ window.AtlasVoice = (() => {
     setToneId,
     getTonePreset,
     listTonePresets,
+    listStudioVoices,
+    resolveStudioVoice,
     isHighQualityVoice,
     scoreVoice,
     listFriendlyVoices,
@@ -347,6 +512,7 @@ window.AtlasVoice = (() => {
     humanize,
     splitSentences,
     cancel,
+    setSpeed,
     speakText,
     speakSequence
   };
