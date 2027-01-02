@@ -31,8 +31,10 @@
 
   function toE164(raw) {
     const cleaned = normPhone(raw);
-    if (cleaned.startsWith("+")) return cleaned;
-    const digits = cleaned.replace(/\D/g, "");
+    if (cleaned.startsWith("+")) return "+" + cleaned.replace(/\D/g, "");
+    let digits = cleaned.replace(/\D/g, "");
+    if (digits.length === 11 && digits.startsWith("0")) digits = digits.slice(1);
+    if (digits.length === 12 && digits.startsWith("91")) return "+" + digits;
     const cc = window.ATLAS_DEFAULT_COUNTRY_CODE || "+91";
     if (digits.length === 10) return cc + digits;
     return "+" + digits;
@@ -500,10 +502,12 @@
       if (hasFirebaseConfig()) {
         try {
           const auth = await ensureFirebaseAuth();
+          if (typeof auth.useDeviceLanguage === "function") auth.useDeviceLanguage();
           if (fbRecaptcha) { try { fbRecaptcha.clear(); } catch (_) {} fbRecaptcha = null; }
           const recHost = portal.querySelector("#atlasRecaptchaWrap");
           recHost.innerHTML = `<div id="atlasRecaptchaBox"></div>`;
           fbRecaptcha = new window.firebase.auth.RecaptchaVerifier("atlasRecaptchaBox", { size: "invisible" }, auth);
+          await fbRecaptcha.render();
           fbConfirmation = await auth.signInWithPhoneNumber(phone, fbRecaptcha);
           otpState = {
             phone,
@@ -524,16 +528,44 @@
           if (code === "auth/unauthorized-domain") {
             setErr("Add this domain (" + location.hostname + ") to Firebase Console → Authentication → Settings → Authorized domains.");
           } else if (code === "auth/operation-not-allowed") {
-            setErr("Enable Phone sign-in in Firebase Console → Authentication → Sign-in method → Phone.");
+            setErr("Enable Phone sign-in (and India +91 in SMS region policy) in Firebase Console → Authentication.");
+          } else if (code === "auth/invalid-phone-number") {
+            setErr("Invalid mobile number format. Try +91 followed by your 10-digit number (e.g. +917005695397).");
+          } else if (code === "auth/captcha-check-failed") {
+            setErr("reCAPTCHA verification failed — disable strict ad-blockers for this page or try again.");
           } else if (code === "auth/billing-not-enabled") {
-            setErr("Firebase requires the Blaze plan (or configured test phone numbers) to send real SMS OTPs.");
+            setErr("Firebase requires the Blaze plan (or configured test phone numbers) to send real carrier SMS OTPs.");
           } else if (code === "auth/quota-exceeded") {
-            setErr("Daily SMS quota reached (new Firebase projects allow 10 SMS/day until billing is linked).");
+            setErr("Daily SMS quota reached (new Firebase projects allow 10 SMS/day on Spark until billing is linked).");
           } else if (code === "auth/too-many-requests") {
             setErr("Too many OTP attempts from this device/number. Please wait a bit and try again.");
           } else {
-            setErr("Firebase OTP error: " + (err?.message || "Could not send SMS."));
+            setErr("Firebase OTP error (" + (code || "unknown") + "): " + (err?.message || "Could not send SMS."));
           }
+          // Offer an explicit, clearly-labeled Demo SMS preview button if carrier SMS is blocked/capped
+          const demoBtn = document.createElement("button");
+          demoBtn.type = "button";
+          demoBtn.className = "btn btn-sm mt-1";
+          demoBtn.style.cssText = "display:block;margin-top:8px;width:100%";
+          demoBtn.textContent = "💬 Try Local Demo OTP Preview Instead";
+          demoBtn.addEventListener("click", () => {
+            setErr("");
+            const demoCode = randomOTP();
+            otpState = {
+              phone,
+              code: demoCode,
+              name,
+              viaFirebase: false,
+              expiresAt: Date.now() + 5 * 60 * 1000,
+              resendAt: Date.now() + 30 * 1000
+            };
+            showDemoSmsToast(phone, demoCode);
+            portal.querySelector("#authOtpVerifyBox").classList.remove("hidden");
+            portal.querySelector("#authOtpCode").value = "";
+            portal.querySelector("#authOtpCode").focus();
+            startResendCountdown();
+          });
+          errBox.appendChild(demoBtn);
         } finally {
           if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = "📨 Send OTP Message"; }
         }
