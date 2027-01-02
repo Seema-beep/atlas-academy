@@ -302,6 +302,7 @@
     arena: "Atlas Arena — Leaderboard, Challenges, Science Fair & Missions",
     future: "Future & Careers — Explorer, Skills, Portfolio & Innovation Lab",
     institute: "Institute Hub — Parent, Teacher, Reports, Library, Classroom, Certs & Community",
+    universe: "Atlas Universe — 7 Interactive Learning Worlds",
     library: "Subjects & Lessons",
     courses: "Courses & Pro Masterclasses",
     explore: "EXPLORE COURSES — Public Marketplace",
@@ -332,6 +333,7 @@
     if (window.AtlasDirector) window.AtlasDirector.stop();
     if (window.AtlasAmbassador) window.AtlasAmbassador.stop();
     if (window.AtlasAIHub) window.AtlasAIHub.stopVoice();
+    if (window.AtlasUniverse) window.AtlasUniverse.stop();
     currentView = view;
     if (opts.subjectId !== undefined) currentSubjectId = opts.subjectId;
     if (opts.lessonId !== undefined) currentLessonId = opts.lessonId;
@@ -462,6 +464,15 @@
           openModal: openInfoModal,
           toast,
           initialTab: opts.instTab || "parent"
+        });
+        break;
+      case "universe":
+        window.AtlasUniverse?.render(content, {
+          state,
+          onNavigate: navigate,
+          onXP: (amt, key, silent) => awardXP(amt, key, silent),
+          toast,
+          initialWorld: opts.worldId || null
         });
         break;
       case "games":
