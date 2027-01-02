@@ -276,7 +276,7 @@
 
   <div class="toast" id="toast">Copied!</div>
 
-  <script src="receipts.js?v=39"></script>
+  <script src="receipts.js?v=44"></script>
   <script>
     // =========================================================================
     // TO ENABLE LIVE CARD / DEBIT CARD CHECKOUT:
@@ -289,12 +289,17 @@
     const PHONE = "7005695397";
     const EMAIL = "worldofmanvik.management@gmail.com";
 
+    const FIXED_PRICES = {
+      "jee-models-2399": 2399,
+      "olympiad-pack-699": 699,
+      "winter-rs1-special": 1
+    };
     const params = new URLSearchParams(location.search);
     const course = params.get("course") || "Atlas Academy Course";
     const itemId = params.get("id") || course.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-    const itemType = params.get("type") === "sub" ? "sub" : "course";
+    const itemType = FIXED_PRICES[itemId] ? "course" : (params.get("type") === "sub" ? "sub" : "course");
     const amtRaw = parseFloat(params.get("amount") || "49");
-    const amount = Number.isFinite(amtRaw) && amtRaw > 0 ? amtRaw : 49;
+    const amount = FIXED_PRICES[itemId] ? FIXED_PRICES[itemId] : (Number.isFinite(amtRaw) && amtRaw > 0 ? amtRaw : 49);
     let lastReceipt = null;
 
     document.getElementById("rzpCourse").textContent = course;
@@ -460,7 +465,9 @@
             itemId, itemTitle: course, itemType, amountINR: amount,
             paymentId, method, customerName: custName, customerEmail: custEmail
           });
-      const openUrl = `index.html?view=courses&unlockOpen=${encodeURIComponent(itemId)}`;
+      const openUrl = itemId === "jee-models-2399"
+        ? `index.html?view=jee`
+        : `index.html?view=courses&unlockOpen=${encodeURIComponent(itemId)}`;
       const openBtn = document.getElementById("openUnlockedBtn");
       if (openBtn) openBtn.href = openUrl;
       document.getElementById("successCard").style.display = "block";

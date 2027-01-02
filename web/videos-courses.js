@@ -1440,6 +1440,24 @@ window.AtlasStudio = (() => {
         <button class="btn btn-success btn-sm" id="openNcertHubBtn">📗 Open NCERT Class 6–10 Hub &rarr;</button>
       </div>
 
+      <!-- ⚡ STANDALONE JEE MODELS PAID PRO APP (₹2,399 DIRECT PURCHASE ONLY) -->
+      ${(() => {
+        const jeeUnlocked = !!window.AtlasReceipts?.hasDirectPurchase?.("jee-models-2399");
+        return `
+          <div class="card mb-2" style="background:linear-gradient(125deg,#0b1020,#1e1b4b,#422006); border:2px solid ${jeeUnlocked ? "#10b981" : "#f59e0b"}; padding:18px 22px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px; color:#f8fafc">
+            <div>
+              <div class="row" style="gap:6px;margin-bottom:4px">
+                <span class="chip ${jeeUnlocked ? "success" : "warn"}">${jeeUnlocked ? "✓ DIRECTLY PURCHASED" : "🔒 ₹2,399 ONLY • DIRECT PURCHASE"}</span>
+                <span class="chip" style="background:rgba(239,68,68,0.2);border-color:#ef4444;color:#fecaca">NOT IN SUBSCRIPTIONS</span>
+              </div>
+              <h3 style="margin:2px 0;color:#fff">⚡ JEE Models — Paid Pro Course App (24 Visual Models + 3 Simulators)</h3>
+              <div style="font-size:12.5px;color:#e2e8f0">Standalone Physics, Chemistry &amp; Maths JEE Main + Advanced app — unlocked strictly by paying ₹2,399 directly.</div>
+            </div>
+            <button class="btn btn-sm btn-primary" id="openJeeAppBtn" style="background:linear-gradient(135deg,#d97706,#f59e0b);color:#0b1020;font-weight:900">${jeeUnlocked ? "⚡ Open JEE Models App →" : "🔒 View Locked App (₹2,399) →"}</button>
+          </div>
+        `;
+      })()}
+
       <!-- ₹49 Courses Section -->
       <div class="row-between mb-1">
         <h2>💎 Special ₹49 Starter Packs <span class="chip success" style="margin-left:8px">${window.ATLAS_RUPEE49_COURSES.length} Packs • ₹49 Each</span></h2>
@@ -1986,6 +2004,9 @@ window.AtlasStudio = (() => {
     });
     container.querySelector("#openNcertHubBtn")?.addEventListener("click", () => {
       onNavigate("ncert");
+    });
+    container.querySelector("#openJeeAppBtn")?.addEventListener("click", () => {
+      onNavigate("jee");
     });
     container.querySelector("#openMyReceiptsBtn")?.addEventListener("click", () => {
       window.AtlasReceipts?.openMyReceipts?.(openModal);

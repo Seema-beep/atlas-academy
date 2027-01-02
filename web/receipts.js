@@ -133,8 +133,18 @@
     return receipt;
   }
 
+  const DIRECT_ONLY_IDS = ["jee-models-2399"];
+
+  function hasDirectPurchase(itemId) {
+    if (!itemId) return false;
+    const ent = loadEnt();
+    return ent.courses.includes(itemId);
+  }
+
   function hasAccess(itemId) {
     if (!itemId) return false;
+    // Direct-only standalone paid apps (e.g. JEE Models ₹2,399) cannot be unlocked via subscriptions or external bypass!
+    if (DIRECT_ONLY_IDS.includes(itemId)) return hasDirectPurchase(itemId);
     const ent = loadEnt();
     if (itemId === "sub-free") return true;
     if (ent.activeSub === itemId) return true;
@@ -362,6 +372,7 @@
     loadReviews,
     grantAccess,
     savePendingReceipt,
+    hasDirectPurchase,
     hasAccess,
     drawReceiptCanvas,
     receiptGmailUrl,
