@@ -302,6 +302,11 @@ window.AtlasStudio = (() => {
     let curArtKey = "teacher";
     let usingRealVoice = false;
     let realVoiceLabel = "";
+    let introAudio = null;
+    let introEnabled = (() => {
+      try { return localStorage.getItem("atlas_manvik_intro_v1") !== "0"; } catch (_) { return true; }
+    })();
+    let introPlayedForVid = {};
     let waitingCheckpoint = false;
     let checkpointAnswered = {};
     let rafId = null;
@@ -313,9 +318,12 @@ window.AtlasStudio = (() => {
           <h1 class="view-title">🎬 Kaaji AI Interactive Video Studio</h1>
           <p class="view-sub"><strong>${featured.length} ready-to-play 3D animated videos</strong> taught by <strong>Kaaji the Rhinoceros</strong> — or generate a custom video on any topic!</p>
         </div>
-        <div class="kaaji-chip">
-          <img src="assets/kaaji-teacher.jpg" alt="Kaaji" />
-          <span>${featured.length} Videos Ready 🦏</span>
+        <div class="row" style="gap:8px; flex-wrap:wrap; align-items:center">
+          <button type="button" class="btn btn-sm" id="vidIntroBtn" title="Toggle Manvik's real voice welcome intro at the start of videos">👋 Intro: ${introEnabled ? "ON" : "OFF"}</button>
+          <div class="kaaji-chip">
+            <img src="assets/kaaji-teacher.jpg" alt="Kaaji" />
+            <span>${featured.length} Videos Ready 🦏</span>
+          </div>
         </div>
       </div>
 
@@ -462,13 +470,51 @@ window.AtlasStudio = (() => {
     populateVoices();
     try { if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = populateVoices; } catch (_) {}
 
+    function stopIntroAudio() {
+      if (introAudio) {
+        try { introAudio.pause(); introAudio.src = ""; } catch (_) {}
+        introAudio = null;
+      }
+    }
+
     function cancelSpeech() {
       speechSeq += 1;
       usingRealVoice = false;
       realVoiceLabel = "";
+      stopIntroAudio();
       try { window.AtlasVoiceover?.stopPlayback?.(); } catch (_) {}
       if (window.AtlasVoice) window.AtlasVoice.cancel();
       else try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) {}
+    }
+
+    function playManvikIntro(onFinish, mySeq) {
+      return new Promise((resolve) => {
+        try {
+          stopIntroAudio();
+          const a = new Audio("assets/manvik-intro.ogg");
+          introAudio = a;
+          a.playbackRate = Math.max(0.85, Math.min(1.25, speed));
+          usingRealVoice = true;
+          realVoiceLabel = "Manvik's Voice";
+          activeSentence = "Good morning everyone! My name is Manvik Talukdar.";
+          if ($("#vidSubtitles")) $("#vidSubtitles").textContent = activeSentence;
+          let settled = false;
+          const finish = (ok) => {
+            if (settled) return;
+            settled = true;
+            if (introAudio === a) introAudio = null;
+            usingRealVoice = false;
+            realVoiceLabel = "";
+            if (mySeq === speechSeq && ok && onFinish) onFinish();
+            resolve(ok);
+          };
+          a.addEventListener("ended", () => finish(true), { once: true });
+          a.addEventListener("error", () => finish(false), { once: true });
+          a.play().catch(() => finish(false));
+        } catch (_) {
+          resolve(false);
+        }
+      });
     }
 
     async function speakScene(scene) {
@@ -482,6 +528,15 @@ window.AtlasStudio = (() => {
 
       if (!voiceOn || !playing) return;
       const mySeq = speechSeq;
+
+      // Priority 0: Manvik's REAL uploaded voice intro on Scene 1 of each video (when enabled)!
+      if (introEnabled && sceneIdx === 0 && !introPlayedForVid[activeVideo.id] && !window.AtlasVoiceover?.hasClipSync?.(activeVideo.id, 0)) {
+        introPlayedForVid[activeVideo.id] = true;
+        await playManvikIntro(null, mySeq);
+        if (mySeq !== speechSeq || !playing || !voiceOn) return;
+        activeSentence = previewParts[0] || scene.narration;
+        triggerBeatChange(0, activeSentence, 0, partCount);
+      }
 
       // Priority 1: User's OWN recorded/uploaded voiceover (or public Studio voiceover)!
       if (window.AtlasVoiceover) {
@@ -1559,6 +1614,17 @@ window.AtlasStudio = (() => {
         const u = new SpeechSynthesisUtterance(sample);
         u.rate = 0.96; u.pitch = 1.0;
         window.speechSynthesis.speak(u);
+      }
+    });
+    $("#vidIntroBtn")?.addEventListener("click", () => {
+      introEnabled = !introEnabled;
+      try { localStorage.setItem("atlas_manvik_intro_v1", introEnabled ? "1" : "0"); } catch (_) {}
+      $("#vidIntroBtn").textContent = `👋 Intro: ${introEnabled ? "ON" : "OFF"}`;
+      if (introEnabled) {
+        const mySeq = speechSeq;
+        playManvikIntro(null, mySeq);
+      } else {
+        stopIntroAudio();
       }
     });
     $("#vidVoiceoverBtn")?.addEventListener("click", () => {
