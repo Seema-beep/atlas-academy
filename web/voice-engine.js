@@ -21,6 +21,7 @@ window.AtlasVoice = (() => {
   let activeAudio = null;
   let activeObjURL = null;
   const memCache = new Map(); // cacheKey -> Blob
+  const inFlight = new Map(); // cacheKey -> Promise<Blob|null> (prevents duplicate TTS fetches!)
 
   const STUDIO_VOICES = [
     { id: "Leda", label: "★ Studio Leda (Bright Youthful)" },
@@ -277,41 +278,59 @@ window.AtlasVoice = (() => {
     if (!clean) return null;
     const rawKey = `${voice}|${style}|${clean}`;
     if (memCache.has(rawKey)) return memCache.get(rawKey);
+    if (inFlight.has(rawKey)) return inFlight.get(rawKey);
 
-    const cacheUrl = `https://atlas-tts-cache.local/${await hashKey(rawKey)}.wav`;
-    try {
-      if ("caches" in window) {
-        const c = await caches.open(CACHE_NAME);
-        const hit = await c.match(cacheUrl);
-        if (hit) {
-          const b = await hit.blob();
-          if (b.size > 1000) { memCache.set(rawKey, b); return b; }
+    const job = (async () => {
+      const cacheUrl = `https://atlas-tts-cache.local/${await hashKey(rawKey)}.wav`;
+      try {
+        if ("caches" in window) {
+          const c = await caches.open(CACHE_NAME);
+          const hit = await c.match(cacheUrl);
+          if (hit) {
+            const b = await hit.blob();
+            if (b.size > 1000) { memCache.set(rawKey, b); return b; }
+          }
         }
-      }
-    } catch (_) {}
+      } catch (_) {}
 
-    const res = await fetch(TTS_ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: clean, voice, style })
+      const res = await fetch(TTS_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: clean, voice, style })
+      });
+      if (!res.ok) return null;
+      const blob = await res.blob();
+      if (!blob || blob.size < 1000) return null;
+
+      memCache.set(rawKey, blob);
+      if (memCache.size > 36) {
+        const firstKey = memCache.keys().next().value;
+        memCache.delete(firstKey);
+      }
+      try {
+        if ("caches" in window) {
+          const c = await caches.open(CACHE_NAME);
+          await c.put(cacheUrl, new Response(blob, { headers: { "Content-Type": blob.type || "audio/wav" } }));
+        }
+      } catch (_) {}
+      return blob;
+    })().finally(() => {
+      inFlight.delete(rawKey);
     });
-    if (!res.ok) return null;
-    const blob = await res.blob();
-    if (!blob || blob.size < 1000) return null;
 
-    memCache.set(rawKey, blob);
-    // Keep memory cache bounded (~24 clips)
-    if (memCache.size > 24) {
-      const firstKey = memCache.keys().next().value;
-      memCache.delete(firstKey);
+    inFlight.set(rawKey, job);
+    return job;
+  }
+
+  function preloadScene(rawText, opts = {}) {
+    const studioVoice = resolveStudioVoice(opts.voiceURI);
+    if (!studioVoice) return;
+    const preset = getTonePreset(opts.toneId || "");
+    const parts = splitSentences(rawText);
+    const limit = Math.max(1, Math.min(opts.count || 2, parts.length));
+    for (let i = 0; i < limit; i++) {
+      fetchStudioBlob(parts[i], studioVoice, preset.style).catch(() => {});
     }
-    try {
-      if ("caches" in window) {
-        const c = await caches.open(CACHE_NAME);
-        await c.put(cacheUrl, new Response(blob, { headers: { "Content-Type": blob.type || "audio/wav" } }));
-      }
-    } catch (_) {}
-    return blob;
   }
 
   function waitForVoices(timeoutMs = 700) {
@@ -405,17 +424,20 @@ window.AtlasVoice = (() => {
     const runPart = async (i) => {
       if (mySeq !== seq) return;
       if (opts.shouldContinue && !opts.shouldContinue()) return;
-      if (i >= parts.length) { opts.onDone?.(); return; }
+      if (i >= parts.length) { opts.onBuffering?.(false, i); opts.onDone?.(); return; }
 
       const sentence = parts[i];
-      opts.onPartStart?.(i, sentence, parts.length, studioVoice ? { name: `Studio ${studioVoice} ★` } : pickVoice("en", opts.voiceURI));
-
-      // Prefetch the NEXT sentence in the background for buttery zero-gap transitions!
-      if (studioVoice && i + 1 < parts.length) {
-        fetchStudioBlob(parts[i + 1], studioVoice, preset.style).catch(() => {});
+      // Lookahead prefetch of next 2 sentences in parallel (deduped via inFlight map!)
+      if (studioVoice) {
+        for (let k = 1; k <= 2; k++) {
+          if (i + k < parts.length) fetchStudioBlob(parts[i + k], studioVoice, preset.style).catch(() => {});
+        }
       }
 
       if (studioVoice) {
+        const cacheCheckKey = `${studioVoice}|${preset.style}|${humanize(sentence).slice(0, 620)}`;
+        const cachedNow = memCache.has(cacheCheckKey);
+        if (!cachedNow) opts.onBuffering?.(true, i);
         try {
           const blob = await fetchStudioBlob(sentence, studioVoice, preset.style);
           if (mySeq !== seq) return;
@@ -426,8 +448,18 @@ window.AtlasVoice = (() => {
             const a = new Audio(url);
             activeAudio = a;
             a.playbackRate = Math.max(0.7, Math.min(1.5, Number(opts.rate || 1.0)));
+            let started = false;
+            const markStarted = () => {
+              if (started || mySeq !== seq || activeAudio !== a) return;
+              started = true;
+              opts.onBuffering?.(false, i);
+              // Fire visual transition at the EXACT millisecond audio plays!
+              opts.onPartStart?.(i, sentence, parts.length, { name: `Studio ${studioVoice} ★` });
+            };
+            a.addEventListener("playing", markStarted, { once: true });
             a.addEventListener("timeupdate", () => {
               if (mySeq !== seq || activeAudio !== a) return;
+              if (!started) markStarted();
               const frac = a.duration > 0 ? a.currentTime / a.duration : 0;
               opts.onBoundary?.(i, sentence, Math.floor(frac * sentence.length));
             });
@@ -441,12 +473,15 @@ window.AtlasVoice = (() => {
             a.addEventListener("error", () => {
               if (mySeq !== seq || activeAudio !== a) return;
               stopAudioEl();
+              opts.onBuffering?.(false, i);
               runBrowserPart(i);
             });
             await a.play();
+            markStarted();
             return;
           }
         } catch (_) {}
+        opts.onBuffering?.(false, i);
       }
 
       if (mySeq === seq) runBrowserPart(i);
@@ -456,7 +491,7 @@ window.AtlasVoice = (() => {
       if (mySeq !== seq) return;
       if (opts.shouldContinue && !opts.shouldContinue()) return;
       const synth = window.speechSynthesis;
-      if (!synth) { opts.onDone?.(); return; }
+      if (!synth) { opts.onBuffering?.(false, i); opts.onDone?.(); return; }
       const sentence = parts[i];
       waitForVoices(500).then(() => {
         if (mySeq !== seq) return;
@@ -465,7 +500,19 @@ window.AtlasVoice = (() => {
           const u = new SpeechSynthesisUtterance(sentence);
           if (!voice) u.lang = opts.lang || "en-IN";
           applyBrowserTone(u, voice, opts.rate || 1.0, opts.toneId || "");
-          u.onboundary = (e) => { if (mySeq === seq) opts.onBoundary?.(i, sentence, e.charIndex || 0); };
+          let started = false;
+          const markStarted = () => {
+            if (started || mySeq !== seq) return;
+            started = true;
+            opts.onBuffering?.(false, i);
+            opts.onPartStart?.(i, sentence, parts.length, voice);
+          };
+          u.onstart = markStarted;
+          u.onboundary = (e) => {
+            if (mySeq !== seq) return;
+            if (!started) markStarted();
+            opts.onBoundary?.(i, sentence, e.charIndex || 0);
+          };
           const gap = opts.pauseMs ?? (/[!?]$/.test(sentence.trim()) ? preset.exclaimPauseMs : preset.pauseMs);
           u.onend = () => {
             if (mySeq !== seq) return;
@@ -474,10 +521,12 @@ window.AtlasVoice = (() => {
           };
           u.onerror = () => {
             if (mySeq !== seq) return;
+            opts.onBuffering?.(false, i);
             setTimeout(() => runPart(i + 1), 130);
           };
           synth.speak(u);
         } catch (_) {
+          opts.onBuffering?.(false, i);
           setTimeout(() => runPart(i + 1), 130);
         }
       });
@@ -513,6 +562,7 @@ window.AtlasVoice = (() => {
     splitSentences,
     cancel,
     setSpeed,
+    preloadScene,
     speakText,
     speakSequence
   };

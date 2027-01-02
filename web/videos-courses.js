@@ -302,6 +302,7 @@ window.AtlasStudio = (() => {
     let curArtKey = "teacher";
     let usingRealVoice = false;
     let realVoiceLabel = "";
+    let waitingAudio = false;
     let waitingCheckpoint = false;
     let checkpointAnswered = {};
     let rafId = null;
@@ -480,6 +481,7 @@ window.AtlasStudio = (() => {
       speechSeq += 1;
       usingRealVoice = false;
       realVoiceLabel = "";
+      waitingAudio = false;
       try { window.AtlasVoiceover?.stopPlayback?.(); } catch (_) {}
       if (window.AtlasVoice) window.AtlasVoice.cancel();
       else try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) {}
@@ -492,7 +494,10 @@ window.AtlasStudio = (() => {
         : String(scene.narration || "").match(/[^.!?]+[.!?]*/g)?.map(s => s.trim()).filter(Boolean) || [scene.narration];
       partCount = Math.max(1, previewParts.length);
       activeSentence = previewParts[0] || scene.narration;
-      triggerBeatChange(0, activeSentence, 0, partCount);
+      const isStudio = Boolean(voiceOn && playing && window.AtlasVoice?.resolveStudioVoice?.(selectedVoiceURI));
+      if (!isStudio) {
+        triggerBeatChange(0, activeSentence, 0, partCount);
+      }
 
       if (!voiceOn || !playing) return;
       const mySeq = speechSeq;
@@ -541,14 +546,25 @@ window.AtlasStudio = (() => {
       if (mySeq !== speechSeq || !playing || !voiceOn || (!window.AtlasVoice && !window.speechSynthesis)) return;
 
       if (window.AtlasVoice) {
+        // Also pre-warm the NEXT scene's opening line so scene changes feel instant!
+        const nextSc = activeVideo.scenes[sceneIdx + 1];
+        if (nextSc?.narration) {
+          window.AtlasVoice.preloadScene?.(nextSc.narration, { voiceURI: selectedVoiceURI, count: 1 });
+        }
         window.AtlasVoice.speakSequence(scene.narration, {
           lang: "en-IN",
           rate: speed,
           voiceURI: selectedVoiceURI,
-          pauseMs: 220,
+          pauseMs: 180,
           shouldContinue: () => mySeq === speechSeq && playing && voiceOn && !waitingCheckpoint,
+          onBuffering: (isBuf) => {
+            if (mySeq !== speechSeq) return;
+            waitingAudio = Boolean(isBuf);
+          },
           onPartStart: (i, sentence, total) => {
             if (mySeq !== speechSeq) return;
+            waitingAudio = false;
+            // Sync 3D beat & background EXACTLY when audio starts speaking!
             triggerBeatChange(i, sentence, i, total);
           },
           onBoundary: (i, sentence, charIdx) => {
@@ -557,6 +573,7 @@ window.AtlasStudio = (() => {
           },
           onDone: () => {
             if (mySeq !== speechSeq || !playing || waitingCheckpoint) return;
+            waitingAudio = false;
             if (scene.checkpoint && !checkpointAnswered[sceneIdx]) triggerCheckpoint(scene);
             else advanceScene();
           }
@@ -727,11 +744,14 @@ window.AtlasStudio = (() => {
     function drawFrame(now) {
       const dt = Math.min(80, now - lastTs);
       lastTs = now;
-      beatElapsed += dt;
-      if (playing && !waitingCheckpoint) {
+      // Hold beat & scene progression while waiting for Studio AI audio so visuals NEVER run ahead of voice!
+      if (!waitingAudio) {
+        beatElapsed += dt;
+      }
+      if (playing && !waitingCheckpoint && !waitingAudio) {
         sceneElapsed += dt;
         // When voice is OFF (or unsupported), keep cycling visual demonstration beats every 3.8s!
-        if (!usingRealVoice && (!voiceOn || !window.speechSynthesis)) {
+        if (!usingRealVoice && (!voiceOn || (!window.AtlasVoice && !window.speechSynthesis))) {
           const autoBeat = Math.floor(sceneElapsed / 3800);
           if (autoBeat !== beatIdx) {
             const pList = window.AtlasVoice
@@ -1429,7 +1449,9 @@ window.AtlasStudio = (() => {
       ctx.textAlign = "center";
       ctx.fillText(
         playing
-          ? (usingRealVoice ? `🎙 ${realVoiceLabel.slice(0, 14)}` : "Kaaji • Explaining")
+          ? (waitingAudio
+              ? "Kaaji • Syncing…"
+              : (usingRealVoice ? `🎙 ${realVoiceLabel.slice(0, 14)}` : "Kaaji • Explaining"))
           : "Kaaji • Teacher",
         kx, ky + kr + 6
       );
@@ -1606,6 +1628,10 @@ window.AtlasStudio = (() => {
 
     renderVidList();
     updateMetaUI();
+    // Pre-warm Scene 1 Studio AI audio right on open so pressing Play starts instantly & in sync!
+    if (activeVideo?.scenes?.[0]?.narration) {
+      window.AtlasVoice?.preloadScene?.(activeVideo.scenes[0].narration, { voiceURI: selectedVoiceURI, count: 2 });
+    }
     rafId = requestAnimationFrame(drawFrame);
     videoStop = () => { if (rafId) cancelAnimationFrame(rafId); cancelSpeech(); };
   }
