@@ -21,17 +21,19 @@
 
   function getStats() {
     const subs = window.ATLAS_SUBJECTS || [];
-    const lessons = subs.reduce((a, s) => a + (s.lessons?.length || 0), 0) || 142;
-    const labs = window.AtlasLabs?.LAB_CATALOG?.length || 14;
-    const quizzes = (window.ATLAS_QUIZZES || []).length || 215;
-    const cards = (window.ATLAS_FLASHCARDS || []).length || 156;
+    const lessons = subs.reduce((a, s) => a + (s.lessons?.length || 0), 0) || 158;
+    const labs = window.AtlasLabs?.LAB_CATALOG?.length || 18;
+    const quizzes = (window.ATLAS_QUIZZES || []).length || 231;
+    const cards = (window.ATLAS_FLASHCARDS || []).length || 172;
     const elements = (window.ATLAS_ELEMENTS || []).length || 118;
-    return { subjects: subs.length || 20, lessons, labs, videos: lessons + 6, quizzes, cards, elements };
+    const paidCourses = (window.ATLAS_WINTER_COURSE ? 1 : 0) + (window.ATLAS_RUPEE49_COURSES || []).length + (window.ATLAS_PAID_COURSES || []).length + (window.ATLAS_OLYMPIAD_PACK ? 1 : 0);
+    return { subjects: subs.length || 24, lessons, labs, videos: lessons + 6, quizzes, cards, elements, paidCourses: paidCourses || 16 };
   }
 
   function getShareUrl() {
     if (location.protocol.startsWith("http") && !/localhost|127\.0\.0\.1/i.test(location.hostname)) {
-      return location.origin + "/";
+      const cleanPath = location.pathname.replace(/index\.html$/i, "");
+      return location.origin + (cleanPath.endsWith("/") ? cleanPath : cleanPath + "/");
     }
     return location.href;
   }
@@ -40,7 +42,7 @@
     const st = getStats();
     const s = window.__ATLAS_GET_STATE ? window.__ATLAS_GET_STATE() : null;
     const namePart = s?.studentName ? `${s.studentName} is learning on ` : "Check out ";
-    return `${namePart}Atlas Academy! 🚀 ${st.subjects} Subjects • ${st.lessons} Interactive Lessons • ${st.labs} Virtual Labs • ${st.videos} 3D AI Videos with Kaaji • ₹1 Winter Special Course! "Education should be a right, not a luxury."`;
+    return `${namePart}Atlas Academy! 🚀 ${st.subjects} Subjects • ${st.lessons} Interactive Lessons • ${st.labs} Virtual Labs • ${st.videos} Animated 3D AI Videos with Kaaji • ${st.paidCourses} Paid Courses starting at ₹1! "Education should be a right, not a luxury."`;
   }
 
   /* ---------------- 1. CONFETTI BURST ---------------- */
@@ -155,8 +157,8 @@
     });
 
     // Footer
-    ctx.fillStyle = "#e2e8f0"; ctx.font = "700 21px 'Segoe UI', sans-serif";
-    ctx.fillText(`${st.subjects} Subjects  •  ${st.labs} Virtual Labs  •  ${st.videos} 3D AI Videos  •  ₹1 Winter Course`, 80, 524);
+    ctx.fillStyle = "#e2e8f0"; ctx.font = "700 20px 'Segoe UI', sans-serif";
+    ctx.fillText(`${st.subjects} Subjects  •  ${st.labs} Virtual Labs  •  ${st.videos} Animated 3D Videos  •  ${st.paidCourses} Paid Courses (from ₹1)`, 80, 524);
     ctx.fillStyle = "#94a3b8"; ctx.font = "600 18px 'Segoe UI', sans-serif";
     ctx.fillText("Director: Manvik Talukdar  •  World of Manvik Management Company & Co.  •  worldofmanvik.management@gmail.com", 80, 558);
 
@@ -181,7 +183,7 @@
           <button class="icon-btn" id="closeShareModal">✕</button>
         </div>
         <div class="info-modal-body">
-          <p class="muted" style="margin-top:0;font-size:13.5px">Invite friends, classmates, and parents — or download your personal **Atlas Trophy Card (PNG)** to post on WhatsApp Status &amp; Instagram Stories!</p>
+          <p class="muted" style="margin-top:0;font-size:13.5px">Invite friends, classmates, and parents — or download your personal <strong>Atlas Trophy Card (PNG)</strong> to post on WhatsApp Status &amp; Instagram Stories!</p>
           <div id="shareCardPreviewHost" style="border-radius:14px;overflow:hidden;border:1px solid var(--border-strong);margin-bottom:14px"></div>
           <div class="row mb-2" style="gap:8px;flex-wrap:wrap">
             <button class="btn btn-primary" id="dlShareCardBtn">⬇ Download Trophy Card (PNG)</button>
@@ -318,12 +320,16 @@
   }
 
   /* ---------------- 7. WORLD-CLASS HOME HUB SHOWCASE ---------------- */
-  const SPOTLIGHTS = [
-    { badge: "❄️ LIMITED WINTER EDITION", title: "Winter Special Course — Only ₹1", desc: "6 full modules, 2 free previews, 3D Kaaji videos & Razorpay (Cards, Debit Cards & ALL UPI).", cta: "Claim for ₹1 →", view: "courses", grad: "linear-gradient(125deg,#0c4a6e,#1e1b4b,#312e81)" },
-    { badge: "👑 DIRECTOR'S DESK", title: "Meet Manvik Talukdar — Founder & Creator", desc: "OGO Math Rank 1 (27/30) • Guru Abacus State Winner 2024 • World of Manvik & The ManvikVerse.", cta: "Open Director's Page →", view: "director", grad: "linear-gradient(125deg,#422006,#1e1b4b,#0f172a)" },
-    { badge: "🎬 3D AI VIDEO STUDIO", title: "148 Interactive 3D Videos with Kaaji", desc: "Friendly human voice narration, floating holographic screens & moving 3D science visuals!", cta: "Watch 3D Videos →", view: "videos", grad: "linear-gradient(125deg,#3b0764,#1e1b4b,#0c4a6e)" },
-    { badge: "🏛️ WORLD WONDERS 3D", title: "Explore 14 Virtual Labs & 6 3D Monuments", desc: "Taj Mahal, Eiffel Tower, Soroban Abacus, Piano Studio, Periodic Table 118 & My Personal Lab!", cta: "Open Labs Hub →", view: "labs", grad: "linear-gradient(125deg,#064e3b,#0f172a,#1e1b4b)" }
-  ];
+  function getSpotlights() {
+    const st = getStats();
+    return [
+      { badge: "❄️ LIMITED WINTER EDITION", title: "Winter Special Course — Only ₹1", desc: "9 full modules, 2 free previews, animated Kaaji videos & Razorpay (Cards, Debit Cards & ALL UPI).", cta: "Claim for ₹1 →", view: "courses", grad: "linear-gradient(125deg,#0c4a6e,#1e1b4b,#312e81)" },
+      { badge: "💎 16 PAID COURSES OPEN", title: "8 × ₹49 Packs + 6 Pro Masterclasses + Olympiad", desc: "Every paid course includes 2 FREE preview modules, animated 3D videos, instant auto-unlock & Gmail E-Receipt!", cta: "Explore Courses →", view: "courses", grad: "linear-gradient(125deg,#312e81,#0f172a,#065f46)" },
+      { badge: "👑 DIRECTOR'S DESK", title: "Meet Manvik Talukdar — Founder & Creator", desc: "OGO Math Rank 1 (27/30) • Guru Abacus State Winner 2024 • World of Manvik & The ManvikVerse.", cta: "Open Director's Page →", view: "director", grad: "linear-gradient(125deg,#422006,#1e1b4b,#0f172a)" },
+      { badge: "🎬 ANIMATED 3D STUDIO", title: `${st.videos} Animated 3D Videos with Kaaji`, desc: "Topic-matched 60 fps 3D animations, kinetic titles, auto-next, fullscreen & friendly voice narration!", cta: "Watch Videos →", view: "videos", grad: "linear-gradient(125deg,#3b0764,#1e1b4b,#0c4a6e)" },
+      { badge: "🏛️ WORLD WONDERS 3D", title: `Explore ${st.labs} Virtual Labs & 6 3D Monuments`, desc: "Taj Mahal, Eiffel Tower, Soroban Abacus, Optics, Sorting, Anatomy, Periodic Table 118 & My Personal Lab!", cta: "Open Labs Hub →", view: "labs", grad: "linear-gradient(125deg,#064e3b,#0f172a,#1e1b4b)" }
+    ];
+  }
 
   let spotTimer = null;
   function injectDashboardShowcase() {
@@ -333,6 +339,7 @@
     if (!hero || content.querySelector(".famous-showcase-wrap")) return;
 
     const st = getStats();
+    const SPOTLIGHTS = getSpotlights();
     const wrap = document.createElement("div");
     wrap.className = "famous-showcase-wrap";
     wrap.innerHTML = `
@@ -341,16 +348,17 @@
           <span>🌐 ${st.subjects} Complete Subjects</span>
           <span>📘 ${st.lessons} Interactive Lessons</span>
           <span>🧪 ${st.labs} Live Virtual Labs</span>
-          <span>🎬 ${st.videos} 3D AI Videos</span>
+          <span>🎬 ${st.videos} Animated 3D Videos</span>
+          <span>💎 ${st.paidCourses} Paid Courses (from ₹1)</span>
           <span>⚛ ${st.elements} Periodic Elements</span>
           <span>⚡ ${st.quizzes} Curated Quizzes</span>
           <span>🗂 ${st.cards} Smart Flashcards</span>
-          <span>❄️ ₹1 Winter Special Course</span>
+          <span>🏆 ₹699 Olympiad Pack Open</span>
           <span>🔐 Live Firebase OTP Login</span>
           <span>🌐 ${st.subjects} Complete Subjects</span>
           <span>📘 ${st.lessons} Interactive Lessons</span>
           <span>🧪 ${st.labs} Live Virtual Labs</span>
-          <span>🎬 ${st.videos} 3D AI Videos</span>
+          <span>🎬 ${st.videos} Animated 3D Videos</span>
         </div>
       </div>
 

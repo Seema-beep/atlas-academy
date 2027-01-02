@@ -57,7 +57,7 @@
           id: "welcome-note",
           title: "Welcome to Atlas Academy!",
           updatedAt: Date.now(),
-          body: "Use this space for your personal study notes, summaries, and Feynman-style explanations.\n\nQuick tips:\n- Press Ctrl+K anytime to jump to any lesson, element, formula, or glossary term.\n- Try all 6 interactive labs under Interactive Labs.\n- Review due flashcards daily to build unstoppable long-term memory!\n"
+          body: "Use this space for your personal study notes, summaries, and Feynman-style explanations.\n\nQuick tips:\n- Press Ctrl+K anytime to jump to any lesson, element, formula, or glossary term.\n- Explore 24 subjects, 18 interactive labs, 164 animated 3D Kaaji videos & 12 free + 16 paid courses.\n- Review due flashcards daily to build unstoppable long-term memory!\n"
         }
       ],
       pomoSessions: 0,
